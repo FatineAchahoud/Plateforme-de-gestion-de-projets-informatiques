@@ -20,10 +20,10 @@
     <modules>
         <!-- modules here to unlock ila tcreea folder  -->
         <!-- <module>common</module> -->
-        <module> auth-service </module>
         <!-- <module>gateway</module> -->
         <!-- <module>desktop-client</module> -->
         <module>auth-service</module>
+        <module>diagram-service</module>
     </modules>
 
     <properties>

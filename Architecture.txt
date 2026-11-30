@@ -1,0 +1,86 @@
+PLATEFORME DE GESTION DE PROJETS INFORMATIQUES
+
+STACKS
+- Java 21, Maven multi-modules
+- Backend : Spring Boot 3.5.7, Spring Data JPA / Hibernate
+- API Gateway : Spring Cloud Gateway (Spring Cloud 2025.0.0)
+- Sécurité : Spring Security, JWT (JJWT 0.11.5)
+- Base de données : PostgreSQL
+- Front-end : application desktop JavaFX 21.0.5
+- Communication : REST (JSON), WebSocket (temps réel)
+- Intégration : GitHub REST API
+- Conteneurs : Docker, Docker Compose
+- Utilitaire : Lombok
+
+FLUX
+desktop-client (JavaFX) --REST / WebSocket--> gateway --> microservices --> PostgreSQL
+
+STRUCTURE
+gestion-projets/
+├── pom.xml                      # parent : versions et modules
+├── docker-compose.yml
+├── README.md
+├── .gitignore                   # target/, .env, fichiers IDE
+├── docker/
+│   └── postgres/init.sql        # création des bases
+│
+├── common/                      # erreurs et DTO partagés (pas d'entités)
+├── gateway/                     # :8080  Abdelali
+├── auth-service/                # :8081  Abdelali   auth_db
+├── project-service/             # :8082  Rabie      project_db
+├── task-service/                # :8083  Nada       task_db
+├── dashboard-service/           # :8084  Hafsa      dashboard_db (si besoin)
+├── issue-service/               # :8085  Hafsa      issue_db
+├── diagram-service/              # :8086  Fatine     diagram_db
+├── collaboration-service/       # :8087  Khaoula    collaboration_db
+├── integration-service/         # :8088  Ali        integration_db
+│
+└── desktop-client/              # front-end JavaFX
+    ├── pom.xml
+    └── src/main/
+        ├── java/com/team/desktop/
+        │   ├── DesktopApplication.java
+        │   ├── core/            # navigation, session, JWT
+        │   ├── api/             # clients REST et WebSocket
+        │   ├── model/           # DTO du client
+        │   ├── auth/            # connexion, inscription, profil
+        │   ├── project/         # projets, équipes, invitations
+        │   ├── task/            # Kanban, filtres, historique
+        │   ├── dashboard/       # statistiques, graphiques
+        │   ├── issue/           # suivi des problèmes
+        │   ├── chat/            # messages, notifications
+        │   ├── diagram/          # diagrammes, validation
+        │   └── github/          # dépôts, branches, commits
+        └── resources/
+            ├── fxml/
+            ├── css/
+            └── images/
+
+STRUCTURE D'UN MICROSERVICE (ex. diagram-service)
+diagram-service/
+├── pom.xml
+├── Dockerfile
+└── src/
+    ├── main/
+    │   ├── java/com/team/diagram/
+    │   │   ├── DiagramServiceApplication.java
+    │   │   ├── config/
+    │   │   ├── controller/
+    │   │   ├── service/
+    │   │   ├── repository/
+    │   │   ├── entity/
+    │   │   ├── dto/
+    │   │   └── exception/
+    │   └── resources/application.yml
+    └── test/java/com/team/diagram/
+
+RESPONSABILITÉS
+- gateway : point d'entrée, routage, contrôle du JWT
+- auth : comptes, connexion, profils, rôles, sécurité
+- project : projets, membres, invitations, stacks, rôles par projet
+- task : tâches, Kanban, priorités, affectations, historique
+- dashboard : statistiques et progression
+- issue : déclaration et suivi des problèmes
+- diagram : diagrammes UML, sauvegarde, validation, génération depuis SQL (à confirmer)
+- collaboration : chat, notifications, présence
+- integration : comptes et dépôts GitHub
