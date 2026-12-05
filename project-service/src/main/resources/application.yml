@@ -1,0 +1,47 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: project-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/project_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+jwt:
+  secret: ${JWT_SECRET}
+
+app:
+  security:
+    trust-gateway-headers: ${TRUST_GATEWAY_HEADERS:true}
+  invitation:
+    default-expiration-days: ${INVITATION_EXPIRATION_DAYS:7}
+    base-url: ${INVITATION_BASE_URL:http://localhost:8080/api/invitations/token}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
