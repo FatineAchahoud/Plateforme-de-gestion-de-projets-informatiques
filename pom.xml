@@ -25,6 +25,7 @@
         <module>auth-service</module>
         <module>diagram-service</module>
         <module>diagram-editor</module>
+        <module>task-service</module>
     </modules>
 
     <properties>
