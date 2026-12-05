@@ -23,6 +23,7 @@
         <!-- <module>gateway</module> -->
         <!-- <module>desktop-client</module> -->
         <module>auth-service</module>
+        <module>project-service</module>
         <module>diagram-service</module>
         <module>diagram-editor</module>
         <module>integration-service</module>
