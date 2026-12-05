@@ -15,6 +15,8 @@ import com.team.integration.repository.GithubAccountRepository;
 import com.team.integration.security.TokenEncryptor;
 import com.team.integration.dto.GithubUserResponse;
 import com.team.integration.entity.GithubAccount;
+import org.springframework.http.HttpStatus;
+import com.team.integration.exception.IntegrationException;
 
 @Service
 public class GithubAuthService {
@@ -123,7 +125,8 @@ public class GithubAuthService {
     /* Renvoie un access_token utilisable pour cet utilisateur, en le renouvelant s'il a expiré */
     public String getValidAccessToken(Long userId) {
         GithubAccount account = githubAccountRepository.findByUserId(userId)
-                .orElseThrow(() -> new IllegalStateException("Aucun compte GitHub connecté pour cet utilisateur"));
+                .orElseThrow(() -> new IntegrationException(HttpStatus.NOT_FOUND,
+                        "Aucun compte GitHub connecté pour cet utilisateur"));
 
         /* Encore valable (avec 60 s de marge) : on le déchiffre et on le rend */
         if (Instant.now().plusSeconds(60).isBefore(account.getAccessTokenExpiresAt())) {
@@ -132,7 +135,8 @@ public class GithubAuthService {
 
         /* Le refresh_token a lui aussi expiré : l'utilisateur doit refaire le device flow */
         if (Instant.now().isAfter(account.getRefreshTokenExpiresAt())) {
-            throw new IllegalStateException("Connexion GitHub expirée, reconnexion nécessaire");
+            throw new IntegrationException(HttpStatus.UNAUTHORIZED,
+                    "Connexion GitHub expirée, reconnexion nécessaire");
         }
 
         /* Sinon on renouvelle avec le refresh_token */
@@ -140,7 +144,8 @@ public class GithubAuthService {
                 tokenEncryptor.decrypt(account.getRefreshTokenEncrypted()));
 
         if (refreshed.error() != null) {
-            throw new IllegalStateException("Renouvellement refusé par GitHub : " + refreshed.error());
+            throw new IntegrationException(HttpStatus.UNAUTHORIZED,
+                    "Renouvellement refusé par GitHub : " + refreshed.error());
         }
 
         /* On enregistre les NOUVEAUX jetons : l'ancien refresh_token est désormais mort */

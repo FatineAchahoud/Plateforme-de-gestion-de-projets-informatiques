@@ -4,6 +4,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import com.team.integration.dto.GithubUserResponse;
+import com.team.integration.dto.GithubInstallationsResponse;
+import com.team.integration.dto.GithubRepositoriesResponse;
 
 @Component
 public class GithubApiClient {
@@ -25,5 +27,21 @@ public class GithubApiClient {
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .body(GithubUserResponse.class);
+    }
+
+    public GithubInstallationsResponse getInstallations(String accessToken) {
+        return restClient.get()
+                .uri("/user/installations?per_page=100")
+                .header("Authorization", "Bearer " + accessToken)
+                .retrieve()
+                .body(GithubInstallationsResponse.class);
+    }
+
+    public GithubRepositoriesResponse getInstallationRepositories(String accessToken, Long installationId) {
+        return restClient.get()
+                .uri("/user/installations/{id}/repositories?per_page=100", installationId)
+                .header("Authorization", "Bearer " + accessToken)
+                .retrieve()
+                .body(GithubRepositoriesResponse.class);
     }
 }
