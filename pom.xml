@@ -22,6 +22,7 @@
         <!-- <module>common</module> -->
         <!-- <module>gateway</module> -->
         <!-- <module>desktop-client</module> -->
+        <module>collaboration-service</module>
         <module>auth-service</module>
         <module>project-service</module>
         <module>diagram-service</module>
