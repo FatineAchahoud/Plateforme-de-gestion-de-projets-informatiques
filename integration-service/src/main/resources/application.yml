@@ -20,3 +20,13 @@ github:
 
 token:
   encryption-key: ${TOKEN_ENCRYPTION_KEY}
+
+jwt:
+  secret: ${JWT_SECRET}
+
+app:
+  security:
+    trust-gateway-headers: ${TRUST_GATEWAY_HEADERS:true}
+
+project-service:
+  url: ${PROJECT_SERVICE_URL:http://localhost:8082}

@@ -1,38 +1,42 @@
 package com.team.integration.controller;
 
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import com.team.integration.dto.DeviceFlowPollResponse;
 import com.team.integration.dto.DeviceFlowStartResponse;
-import com.team.integration.service.GithubAuthService;
-import org.springframework.web.bind.annotation.GetMapping;
 import com.team.integration.dto.GithubUserResponse;
+import com.team.integration.security.CurrentUserResolver;
+import com.team.integration.service.GithubAuthService;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 @RequestMapping("/api/integration/github")
 public class GithubAuthController {
 
     private final GithubAuthService githubAuthService;
+    private final CurrentUserResolver currentUserResolver;
 
-    public GithubAuthController(GithubAuthService githubAuthService) {
+    public GithubAuthController(GithubAuthService githubAuthService, CurrentUserResolver currentUserResolver) {
         this.githubAuthService = githubAuthService;
+        this.currentUserResolver = currentUserResolver;
     }
 
-    // TEMPORAIRE : l'identité de l'utilisateur viendra du JWT
     @PostMapping("/device/start")
-    public DeviceFlowStartResponse start(@RequestHeader("X-User-Id") Long userId) {
-        return githubAuthService.startDeviceFlow(userId);
+    public DeviceFlowStartResponse start(HttpServletRequest request) {
+        return githubAuthService.startDeviceFlow(currentUserResolver.resolve(request).userId());
     }
 
     @PostMapping("/device/poll")
-    public DeviceFlowPollResponse poll(@RequestHeader("X-User-Id") Long userId) {
-        return githubAuthService.pollDeviceFlow(userId);
+    public DeviceFlowPollResponse poll(HttpServletRequest request) {
+        return githubAuthService.pollDeviceFlow(currentUserResolver.resolve(request).userId());
     }
 
     @GetMapping("/me")
-    public GithubUserResponse me(@RequestHeader("X-User-Id") Long userId) {
-        return githubAuthService.getConnectedUser(userId);
+    public GithubUserResponse me(HttpServletRequest request) {
+        return githubAuthService.getConnectedUser(currentUserResolver.resolve(request).userId());
     }
 }
