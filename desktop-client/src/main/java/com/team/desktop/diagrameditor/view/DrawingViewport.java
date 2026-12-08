@@ -1,4 +1,4 @@
-package com.team.diagrameditor.view;
+package com.team.desktop.diagrameditor.view;
 
 import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
@@ -27,6 +27,7 @@ public class DrawingViewport extends ScrollPane {
 
         // Le Group prend en compte le zoom de la feuille pour calculer la zone à faire défiler
         setContent(new Group(drawingArea));
+        setStyle("-fx-background: transparent; -fx-background-color: transparent;");
 
         setupPanning();
         setupZoom();

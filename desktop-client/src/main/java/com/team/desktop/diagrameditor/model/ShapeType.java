@@ -1,4 +1,4 @@
-package com.team.diagrameditor.model;
+package com.team.desktop.diagrameditor.model;
 
 /**
  * Les types de formes qu'on peut poser sur un diagramme de classes.

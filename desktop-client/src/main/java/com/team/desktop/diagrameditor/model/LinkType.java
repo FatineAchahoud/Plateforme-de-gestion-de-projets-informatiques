@@ -1,4 +1,4 @@
-package com.team.diagrameditor.model;
+package com.team.desktop.diagrameditor.model;
 
 /**
  * Les types de liens qu'on peut tracer entre deux éléments d'un diagramme de classes.
@@ -21,5 +21,12 @@ public enum LinkType {
 
     public String getLabel() {
         return label;
+    }
+
+    public boolean allowsReflexive() {
+        return switch (this) {
+            case ASSOCIATION, AGGREGATION, COMPOSITION, DEPENDENCY -> true;
+            case INHERITANCE, IMPLEMENTATION, NOTE_LINK -> false;
+        };
     }
 }

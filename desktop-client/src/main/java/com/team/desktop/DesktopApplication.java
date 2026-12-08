@@ -9,6 +9,7 @@ import com.team.desktop.github.GithubPage;
 import com.team.desktop.github.IntegrationApi;
 import com.team.desktop.ui.Assets;
 import com.team.desktop.ui.TesseraTransition;
+import com.team.desktop.diagrameditor.DiagramEditorView;
 
 import javafx.animation.FadeTransition;
 import javafx.application.Application;
@@ -53,7 +54,7 @@ public class DesktopApplication extends Application {
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",
                         "emblem-tasks.png", null),
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
-                        "emblem-diagrams.png", null),
+                        "emblem-diagrams.png", DiagramEditorView::new),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
                         "emblem-collaboration.png", null),
                 new AppModule("github", "GitHub", "Compte, dépôts, commits et issues",

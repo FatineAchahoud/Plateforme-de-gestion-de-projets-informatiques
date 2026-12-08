@@ -1,0 +1,50 @@
+.diagram-palette .label {
+    -fx-text-fill: #241d16;
+    -fx-font-size: 13px;
+}
+
+.diagram-palette .diagram-palette-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.diagram-editor .scroll-bar {
+    -fx-background-color: transparent;
+    -fx-padding: 2;
+}
+
+.diagram-editor .scroll-bar:vertical {
+    -fx-pref-width: 10;
+}
+
+.diagram-editor .scroll-bar:horizontal {
+    -fx-pref-height: 10;
+}
+
+.diagram-editor .scroll-bar .track,
+.diagram-editor .scroll-bar .track-background {
+    -fx-background-color: transparent;
+}
+
+.diagram-editor .scroll-bar .thumb {
+    -fx-background-color: rgba(91, 79, 66, 0.32);
+    -fx-background-radius: 4;
+}
+
+.diagram-editor .scroll-bar .thumb:hover {
+    -fx-background-color: rgba(169, 83, 47, 0.55);
+}
+
+.diagram-editor .scroll-bar .increment-button,
+.diagram-editor .scroll-bar .decrement-button,
+.diagram-editor .scroll-bar .increment-arrow,
+.diagram-editor .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: null;
+    -fx-background-color: transparent;
+}
+
+.diagram-editor .scroll-pane > .corner {
+    -fx-background-color: transparent;
+}

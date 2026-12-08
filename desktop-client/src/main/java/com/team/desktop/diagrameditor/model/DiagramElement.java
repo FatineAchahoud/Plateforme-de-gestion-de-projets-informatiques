@@ -1,4 +1,4 @@
-package com.team.diagrameditor.model;
+package com.team.desktop.diagrameditor.model;
 
 import java.util.UUID;
 
@@ -15,6 +15,7 @@ public class DiagramElement {
     private double width;
     private double height;
     private String name;
+    private String packageId;
 
     /** Constructeur vide, nécessaire pour relire le JSON plus tard. */
     public DiagramElement() {
@@ -68,4 +69,7 @@ public class DiagramElement {
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
+
+    public String getPackageId() { return packageId; }
+    public void setPackageId(String packageId) { this.packageId = packageId; }
 }
