@@ -17,6 +17,7 @@ import com.team.integration.dto.GithubUserResponse;
 import com.team.integration.entity.GithubAccount;
 import org.springframework.http.HttpStatus;
 import com.team.integration.exception.IntegrationException;
+import com.team.integration.dto.GithubStatusResponse;
 
 @Service
 public class GithubAuthService {
@@ -160,4 +161,23 @@ public class GithubAuthService {
         String accessToken = getValidAccessToken(userId);
         return githubApiClient.getAuthenticatedUser(accessToken);
     }
+
+
+    /* Statut de connexion GitHub, lu en base (aucun appel à GitHub) */
+    public GithubStatusResponse getStatus(Long userId) {
+        return githubAccountRepository.findByUserId(userId)
+                .map(account -> new GithubStatusResponse(
+                        account.getRefreshTokenExpiresAt() != null
+                                && Instant.now().isBefore(account.getRefreshTokenExpiresAt()),
+                        account.getGithubLogin(),
+                        account.getRefreshTokenExpiresAt()))
+                .orElse(new GithubStatusResponse(false, null, null));
+    }
+
+    /* Déconnexion : on supprime le compte et ses jetons chiffrés, et un éventuel flux en cours */
+    public void disconnect(Long userId) {
+        githubAccountRepository.findByUserId(userId).ifPresent(githubAccountRepository::delete);
+        pendingFlows.remove(userId);
+    }
+
 }

@@ -16,6 +16,7 @@ import com.team.integration.dto.IssueResponse;
 import com.team.integration.entity.RepositoryLink;
 import com.team.integration.exception.IntegrationException;
 import com.team.integration.security.CurrentUser;
+import org.springframework.web.client.HttpClientErrorException;
 
 @Service
 public class ProjectGithubService {
@@ -116,5 +117,22 @@ public class ProjectGithubService {
                 issue.htmlUrl(),
                 issue.createdAt(),
                 issue.updatedAt());
+    }
+
+    /* Une issue du dépôt lié, par son numéro : 404 clair si elle n'existe pas, refus si c'est une PR */
+    public IssueResponse getIssue(CurrentUser user, Long projectId, Long number) {
+        RepoContext ctx = open(user, projectId);
+        GithubIssue issue;
+        try {
+            issue = githubApiClient.getIssue(ctx.token(), ctx.owner(), ctx.repo(), number);
+        } catch (HttpClientErrorException.NotFound e) {
+            throw new IntegrationException(HttpStatus.NOT_FOUND,
+                    "Issue #" + number + " introuvable dans le dépôt lié");
+        }
+        if (issue.isPullRequest()) {
+            throw new IntegrationException(HttpStatus.BAD_REQUEST,
+                    "#" + number + " est une pull request, pas une issue");
+        }
+        return toIssueResponse(issue);
     }
 }

@@ -1,0 +1,428 @@
+/* ===== Tesserae : chaque pièce compte =====
+   Matière : calcaire, terre cuite, bronze patiné, bleu égéen.
+   Les images viennent du dossier images/ voisin de ce fichier. */
+
+.root {
+    -t-stone: #efe6d6;
+    -t-card: rgba(255, 251, 243, 0.94);
+    -t-ink: #241d16;
+    -t-muted: #5b4f42;
+    -t-grout: #d8cab3;
+    -t-terracotta: #a9532f;
+    -t-ochre: #c08a2e;
+    -t-aegean: #2f5a7a;
+    -t-olive: #5f6f36;
+    -t-gold: #c9a14a;
+
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+    -fx-background-color: #14110e;
+}
+
+/* ---------- Écran d'ouverture ---------- */
+.splash {
+    -fx-background-color: #14110e;
+    -fx-cursor: hand;
+}
+/* Ombre douce à gauche : elle porte le titre clair sans voiler l'image */
+.splash-shade {
+    -fx-background-color: linear-gradient(to right,
+            rgba(14, 11, 8, 0.72) 0%,
+            rgba(14, 11, 8, 0.42) 26%,
+            rgba(14, 11, 8, 0.0) 55%);
+}
+/* Vignettage : les bords s'assombrissent, comme un objectif de cinéma */
+.splash-vignette {
+    -fx-background-color: radial-gradient(center 50% 45%, radius 80%,
+            rgba(10, 8, 6, 0.0) 55%,
+            rgba(10, 8, 6, 0.55) 100%);
+}
+/* Le reflet doré qui balaie les tessères */
+.splash-sweep {
+    -fx-background-color: linear-gradient(to right,
+            rgba(255, 214, 140, 0.0) 0%,
+            rgba(255, 220, 150, 0.30) 50%,
+            rgba(255, 214, 140, 0.0) 100%);
+}
+.splash-letter {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 78px;
+    -fx-text-fill: #f4ead6;
+    /* pas de -fx-effect ici : l'ombre et le flou sont posés en Java (SplashView) */
+}
+.splash-rule {
+    -fx-min-height: 2;
+    -fx-pref-height: 2;
+    -fx-max-height: 2;
+    -fx-min-width: 380;
+    -fx-pref-width: 380;
+    -fx-background-color: linear-gradient(to right, rgba(214, 173, 92, 0.0), #d6ad5c 18%, #e8c77e 60%, #d6ad5c);
+}
+.splash-piece {
+    -fx-min-width: 12;
+    -fx-min-height: 12;
+    -fx-max-width: 12;
+    -fx-max-height: 12;
+    -fx-background-color: linear-gradient(to bottom right, #f0d48c, #c29440);
+    -fx-background-radius: 2;
+    -fx-effect: dropshadow(gaussian, rgba(232, 199, 126, 0.75), 10, 0.2, 0, 0);
+}
+.splash-tagline {
+    -fx-font-family: "Georgia";
+    -fx-font-style: italic;
+    -fx-font-size: 24px;
+    -fx-text-fill: rgba(244, 234, 214, 0.88);
+}
+.splash-enter {
+    -fx-background-color: rgba(20, 16, 12, 0.35);
+    -fx-border-color: #d6ad5c;
+    -fx-border-width: 1;
+    -fx-border-radius: 2;
+    -fx-background-radius: 2;
+    -fx-text-fill: #f4ead6;
+    -fx-font-family: "Georgia";
+    -fx-font-size: 20px;
+    -fx-border-width: 1.5;
+    -fx-padding: 18 52 18 52;
+    -fx-cursor: hand;
+}
+.splash-enter:hover,
+.splash-enter:focused {
+    -fx-background-color: #d6ad5c;
+    -fx-text-fill: #1a140f;
+}
+
+/* ---------- Barre latérale (pierre sombre) ---------- */
+.sidebar {
+    -fx-background-color: #1d1712;
+    -fx-background-image: url("images/texture-dark-soft.png");
+    -fx-background-size: cover;
+    -fx-padding: 24 14 24 14;
+    -fx-spacing: 4;
+    -fx-pref-width: 256;
+    -fx-border-color: transparent #3d3126 transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+.brand {
+    -fx-alignment: center-left;
+    -fx-padding: 0 0 24 8;
+}
+.brand-name {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 22px;
+    -fx-text-fill: #f3ead9;
+}
+.brand-tagline {
+    -fx-font-family: "Georgia";
+    -fx-font-style: italic;
+    -fx-font-size: 13px;
+    -fx-text-fill: #d2c3a8;
+}
+.nav-section {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #b3a286;
+    -fx-padding: 18 0 6 12;
+}
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: #efe5d3;
+    -fx-font-size: 15px;
+    -fx-padding: 8 12 8 10;
+    -fx-background-radius: 8;
+    -fx-alignment: center-left;
+    -fx-graphic-text-gap: 12;
+    -fx-cursor: hand;
+}
+.nav-item:hover {
+    -fx-background-color: rgba(243, 234, 217, 0.08);
+}
+.nav-item:disabled {
+    -fx-opacity: 1;
+    -fx-text-fill: #a99a83;
+}
+.nav-item:disabled > .image-view {
+    -fx-opacity: 0.6;
+}
+.nav-item.active {
+    -fx-background-color: rgba(201, 161, 74, 0.22);
+    -fx-text-fill: white;
+}
+
+/* ---------- Espace de travail (calcaire clair) ---------- */
+.workspace {
+    -fx-background-color: -t-stone;
+    -fx-background-image: url("images/texture-ivory-soft.png");
+    -fx-background-size: 627 627;
+    -fx-background-repeat: repeat;
+}
+.topbar {
+    -fx-alignment: center-left;
+    -fx-spacing: 10;
+    -fx-padding: 10 40 10 40;
+    -fx-background-color: rgba(255, 251, 243, 0.82);
+    -fx-border-color: transparent transparent -t-grout transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.page-scroll,
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+.content {
+    -fx-padding: 34 44 34 44;
+}
+.page-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 34px;
+    -fx-text-fill: -t-ink;
+}
+.page-subtitle {
+    -fx-font-family: "Georgia";
+    -fx-font-style: italic;
+    -fx-font-size: 16px;
+    -fx-text-fill: #4f4337;
+}
+.muted {
+    -fx-text-fill: -t-muted;
+}
+
+/* La frise en tresse */
+.frieze {
+    -fx-min-height: 32;
+    -fx-pref-height: 32;
+    -fx-max-height: 32;
+    -fx-background-image: url("images/frieze-band.png");
+    -fx-background-size: auto 32;
+    -fx-background-repeat: repeat-x;
+    -fx-background-position: left center;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.18), 6, 0, 0, 2);
+}
+
+/* ---------- Cartes ---------- */
+.card {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 14;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 14;
+    -fx-padding: 28;
+    -fx-spacing: 16;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.12), 20, 0, 0, 5);
+}
+.card-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 22px;
+    -fx-text-fill: -t-ink;
+}
+
+/* ---------- Champs et boutons ---------- */
+.text-field {
+    -fx-background-color: white;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 6 10 6 10;
+}
+.text-field:focused {
+    -fx-border-color: -t-terracotta;
+}
+.button {
+    -fx-background-radius: 8;
+    -fx-padding: 9 18 9 18;
+    -fx-font-size: 14px;
+    -fx-cursor: hand;
+}
+.button.primary {
+    -fx-background-color: -t-terracotta;
+    -fx-text-fill: white;
+}
+.button.primary:hover {
+    -fx-background-color: #8f4426;
+}
+.button.secondary {
+    -fx-background-color: transparent;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 8;
+    -fx-text-fill: -t-ink;
+}
+.button.secondary:hover {
+    -fx-background-color: rgba(192, 138, 46, 0.10);
+}
+.button.danger {
+    -fx-background-color: transparent;
+    -fx-border-color: #e3c2b8;
+    -fx-border-radius: 8;
+    -fx-text-fill: #93321f;
+}
+.button.danger:hover {
+    -fx-background-color: #f8ebe6;
+}
+
+/* ---------- Listes déroulantes, liens, libellés ---------- */
+.combo-box {
+    -fx-background-color: white;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 2 4 2 4;
+}
+.combo-box:focused {
+    -fx-border-color: -t-terracotta;
+}
+.combo-box .list-cell {
+    -fx-text-fill: -t-ink;
+    -fx-font-size: 14px;
+}
+.combo-box-popup .list-view {
+    -fx-background-color: white;
+    -fx-border-color: -t-grout;
+}
+.combo-box-popup .list-cell:filled:hover,
+.combo-box-popup .list-cell:filled:selected {
+    -fx-background-color: rgba(192, 138, 46, 0.16);
+    -fx-text-fill: -t-ink;
+}
+.field-label {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-ink;
+}
+.linked-repo {
+    -fx-background-color: rgba(47, 90, 122, 0.07);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(47, 90, 122, 0.22);
+    -fx-border-radius: 10;
+    -fx-padding: 10 12 10 14;
+}
+.repo-link {
+    -fx-text-fill: -t-aegean;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.repo-link:visited {
+    -fx-text-fill: -t-aegean;
+}
+
+/* ---------- Statuts et pastilles ---------- */
+.status {
+    -fx-font-size: 15px;
+    -fx-text-fill: -t-ink;
+}
+.status.error {
+    -fx-text-fill: #93321f;
+}
+.badge {
+    -fx-background-radius: 999;
+    -fx-padding: 3 11 3 11;
+    -fx-font-size: 12px;
+}
+.badge.ok {
+    -fx-background-color: #e5ecd6;
+    -fx-text-fill: -t-olive;
+}
+.badge.off {
+    -fx-background-color: #eee4d4;
+    -fx-text-fill: -t-muted;
+}
+.progress-indicator {
+    -fx-progress-color: -t-terracotta;
+}
+
+/* ---------- Le code GitHub : une tessère par caractère ---------- */
+.code-box {
+    -fx-spacing: 12;
+    -fx-padding: 18 0 0 0;
+    -fx-border-color: -t-grout transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+.code-tile {
+    -fx-background-color: linear-gradient(to bottom, #3a2f25, #241d16);
+    -fx-text-fill: #f3e6c8;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-min-width: 44;
+    -fx-min-height: 54;
+    -fx-alignment: center;
+    -fx-background-radius: 5;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.35), 4, 0, 1, 2);
+}
+.code-sep {
+    -fx-text-fill: -t-muted;
+    -fx-font-size: 26px;
+    -fx-padding: 0 4 0 4;
+}
+
+/* ---------- La mosaïque d'accueil ---------- */
+.module-tile {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 16;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 16;
+    -fx-padding: 22 18 20 18;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.10), 18, 0, 0, 4);
+}
+.module-tile:hover {
+    -fx-border-color: -t-gold;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.20), 26, 0, 0, 9);
+}
+/* Module pas encore construit : on garde le texte lisible, seul le médaillon est éteint (voir HomeView) */
+.module-tile.soon {
+    -fx-background-color: rgba(250, 245, 236, 0.80);
+    -fx-cursor: default;
+    -fx-effect: null;
+}
+.module-tile.soon .tile-name {
+    -fx-text-fill: #6b5e4e;
+}
+.module-tile.soon:hover {
+    -fx-border-color: -t-grout;
+}
+.tile-name {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 19px;
+    -fx-text-fill: -t-ink;
+}
+
+/* ---------- Polices classiques, si elles sont installées dans resources/.../fonts ---------- */
+.classic-fonts .splash-letter,
+.classic-fonts .splash-enter,
+.classic-fonts .brand-name,
+.classic-fonts .page-title,
+.classic-fonts .card-title,
+.classic-fonts .tile-name {
+    -fx-font-family: "Cinzel";
+}
+.classic-fonts .splash-tagline,
+.classic-fonts .brand-tagline,
+.classic-fonts .page-subtitle {
+    -fx-font-family: "Cormorant Garamond";
+}
+.classic-fonts .splash-tagline {
+    -fx-font-size: 30px;
+}
+.classic-fonts .splash-letter {
+    -fx-font-size: 74px;
+}
+.classic-fonts .splash-enter {
+    -fx-font-size: 19px;
+    -fx-font-weight: 600;
+}
+/* Cormorant est fin : on le grossit et on prend la graisse SemiBold pour rester lisible sur la pierre */
+.classic-fonts .page-subtitle {
+    -fx-font-family: "Cormorant Garamond SemiBold";   /* nom de famille propre à ce fichier .ttf */
+    -fx-font-size: 20px;
+    -fx-font-style: normal;
+}
+.classic-fonts .brand-tagline {
+    -fx-font-size: 15px;
+}
+.classic-fonts .tile-name {
+    -fx-font-size: 20px;
+    -fx-font-weight: 600;
+}
+.classic-fonts .page-title {
+    -fx-font-weight: 600;
+}

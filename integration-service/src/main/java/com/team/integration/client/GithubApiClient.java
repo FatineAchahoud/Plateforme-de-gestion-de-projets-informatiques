@@ -102,4 +102,13 @@ public class GithubApiClient {
                 .retrieve()
                 .body(GithubIssue.class);
     }
+
+    /* Une issue précise, par son numéro (#n) */
+    public GithubIssue getIssue(String accessToken, String owner, String repo, Long number) {
+        return restClient.get()
+                .uri("/repos/{owner}/{repo}/issues/{number}", owner, repo, number)
+                .header("Authorization", "Bearer " + accessToken)
+                .retrieve()
+                .body(GithubIssue.class);
+    }
 }
