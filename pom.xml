@@ -27,6 +27,8 @@
         <module>project-service</module>
         <module>diagram-service</module>
         <module>integration-service</module>
+        <module>issue-service</module>
+        <module>dashboard-service</module>
         <module>desktop-client</module>
     </modules>
 

@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.team.desktop.dashboard.DashboardPage;
 import com.team.desktop.github.GithubPage;
 import com.team.desktop.github.IntegrationApi;
 import com.team.desktop.ui.Assets;
@@ -44,11 +45,14 @@ public class DesktopApplication extends Application {
         IntegrationApi projectApi = new IntegrationApi("http://localhost:8082", session, "project-service (port 8082)");
         GithubPage githubView = new GithubPage(
                 integrationApi, projectApi, url -> getHostServices().showDocument(url));
+        IntegrationApi dashboardApi = new IntegrationApi("http://localhost:8084", session, "dashboard-service (port 8084)");
+        IntegrationApi issueApi = new IntegrationApi("http://localhost:8085", session, "issue-service (port 8085)");
+        DashboardPage dashboardView = new DashboardPage(projectApi, dashboardApi, issueApi);
 
         /* Les modules de l'application : chaque membre remplace null par son écran quand sa partie est prête */
         modules = List.of(
                 new AppModule("dashboard", "Tableau de bord", "Statistiques, progression et problèmes",
-                        "emblem-dashboard.png", null),
+                        "emblem-dashboard.png", () -> dashboardView),
                 new AppModule("projects", "Projets", "Créer, organiser et suivre les projets",
                         "emblem-projects.png", null),
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",

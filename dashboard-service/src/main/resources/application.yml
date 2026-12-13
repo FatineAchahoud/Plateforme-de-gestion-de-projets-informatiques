@@ -1,0 +1,31 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: dashboard-service
+  # Pas de base de données : dashboard-service calcule ses chiffres à la demande, à partir des autres services
+
+jwt:
+  secret: ${JWT_SECRET}
+
+app:
+  security:
+    trust-gateway-headers: ${TRUST_GATEWAY_HEADERS:true}
+
+dashboard:
+  # Données de démonstration si task-service ne répond pas. DÉSACTIVÉ par défaut ; marqué "demo: true" si utilisé.
+  demo-tasks: ${DASHBOARD_DEMO_TASKS:false}
+  project-service:
+    url: ${PROJECT_SERVICE_URL:http://localhost:8082}
+  task-service:
+    url: ${TASK_SERVICE_URL:http://localhost:8083}
+    tasks-path: ${TASK_SERVICE_TASKS_PATH:/api/tasks}   # appelé avec ?projectId={id}
+  issue-service:
+    url: ${ISSUE_SERVICE_URL:http://localhost:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
