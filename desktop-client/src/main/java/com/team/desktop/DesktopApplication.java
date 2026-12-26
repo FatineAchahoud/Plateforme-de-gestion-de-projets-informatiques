@@ -60,7 +60,7 @@ public class DesktopApplication extends Application {
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
                         "emblem-diagrams.png", DiagramEditorView::new),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
-                        "emblem-collaboration.png", null),
+                        "emblem-collaboration.png", com.team.desktop.collaboration.CollaborationPage::new),
                 new AppModule("github", "GitHub", "Compte, dépôts, commits et issues",
                         "emblem-github.png", () -> githubView));
 
