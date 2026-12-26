@@ -48,6 +48,13 @@ public class ProjectRepositoryCard extends VBox {
     private final Button linkButton = new Button("Lier ce dépôt");
 
     private final Label hintLabel = new Label();
+
+    /* Prévient la carte "Activité" : un dépôt vient d'être lié (link) ou il n'y en a plus (null) */
+    private Consumer<RepositoryLink> onLinkChanged = link -> { };
+
+    public void setOnLinkChanged(Consumer<RepositoryLink> onLinkChanged) {
+        this.onLinkChanged = onLinkChanged;
+    }
     private RepositoryLink currentLink;
 
     public ProjectRepositoryCard(IntegrationApi integrationApi, IntegrationApi projectApi, Consumer<String> openUrl) {
@@ -176,6 +183,7 @@ public class ProjectRepositoryCard extends VBox {
         repoLink.setText(link.fullName() + "  ↗");
         show(linkedRow, true);
         show(unlinkButton, project.isAdmin());
+        onLinkChanged.accept(link);
     }
 
     private void showUnlinked(Project project) {

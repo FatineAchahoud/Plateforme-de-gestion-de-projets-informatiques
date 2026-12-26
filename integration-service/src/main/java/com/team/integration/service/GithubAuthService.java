@@ -30,6 +30,7 @@ public class GithubAuthService {
     private final TokenEncryptor tokenEncryptor;
     private final GithubAccountRepository githubAccountRepository;
     private final Map<Long, PendingDeviceFlow> pendingFlows = new ConcurrentHashMap<>();
+    private final Map<Long, Object> tokenLocks = new ConcurrentHashMap<>();   /* un verrou par utilisateur */
 
     public GithubAuthService(GithubOAuthClient githubOAuthClient,
                              GithubApiClient githubApiClient,
@@ -125,6 +126,14 @@ public class GithubAuthService {
 
     /* Renvoie un access_token utilisable pour cet utilisateur, en le renouvelant s'il a expiré */
     public String getValidAccessToken(Long userId) {
+        /* Un refresh_token ne sert qu'une fois : si plusieurs requêtes arrivent ensemble, la première
+           renouvelle, les autres attendent puis relisent en base le jeton tout neuf */
+        synchronized (tokenLocks.computeIfAbsent(userId, id -> new Object())) {
+            return readOrRefreshAccessToken(userId);
+        }
+    }
+
+    private String readOrRefreshAccessToken(Long userId) {
         GithubAccount account = githubAccountRepository.findByUserId(userId)
                 .orElseThrow(() -> new IntegrationException(HttpStatus.NOT_FOUND,
                         "Aucun compte GitHub connecté pour cet utilisateur"));

@@ -28,8 +28,17 @@ public class GithubPage extends ScrollPane {
         /* Quand le compte GitHub change, la liste des dépôts disponibles change aussi */
         accountCard = new GithubAccountCard(integrationApi, openUrl, projectCard::refresh);
 
-        VBox cards = new VBox(22, accountCard, projectCard);
-        cards.setMaxWidth(720);
+        /* Quand un dépôt est lié à un projet, la carte "Activité" affiche ses issues, commits et branches */
+        ProjectActivityCard activityCard = new ProjectActivityCard(integrationApi, openUrl);
+        /* ... et la carte "Tâches ↔ issues" permet de relier les tâches du projet à ces issues */
+        TaskIssueCard taskIssueCard = new TaskIssueCard(integrationApi, openUrl);
+        projectCard.setOnLinkChanged(link -> {
+            activityCard.showRepository(link);
+            taskIssueCard.showRepository(link);
+        });
+
+        VBox cards = new VBox(22, accountCard, projectCard, activityCard, taskIssueCard);
+        cards.setMaxWidth(860);
         VBox.setMargin(cards, new Insets(22, 0, 0, 0));
 
         VBox page = new VBox(6, title, subtitle, frieze, cards);
