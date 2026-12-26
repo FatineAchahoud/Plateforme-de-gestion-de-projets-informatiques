@@ -63,6 +63,18 @@ public class Conversation {
     @Column(name = "archived_at")
     private Instant archivedAt;
 
+    @Column(name = "group_manager_user_id", columnDefinition = "text")
+    private String groupManagerUserId;
+
+    public String getGroupManagerUserId() { return groupManagerUserId; }
+
+    public void transferGroupManagement(String userId) {
+        if (type != ConversationType.GROUP) {
+            throw new IllegalStateException("Seul un GROUP possède un gestionnaire.");
+        }
+        groupManagerUserId = Objects.requireNonNull(userId);
+    }
+
     protected Conversation() {
         // Constructeur requis par JPA.
     }
@@ -83,6 +95,7 @@ public class Conversation {
         this.directUserAId = directUserAId;
         this.directUserBId = directUserBId;
         this.createdByUserId = Objects.requireNonNull(createdByUserId);
+        this.groupManagerUserId = type == ConversationType.GROUP ? createdByUserId : null;
         this.createdAt = Instant.now();
     }
 

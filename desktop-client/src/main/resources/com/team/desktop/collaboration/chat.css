@@ -1,0 +1,30 @@
+.chat-dialog, .chat-dialog .header-panel { -fx-background-color: -t-stone; }
+.chat-dialog .label { -fx-text-fill: -t-ink; }
+.chat-dialog .list-view { -fx-background-color: -t-card; }
+.chat-page { -fx-padding: 20 24 16 24; }
+.chat-side, .chat-thread, .chat-login {
+    -fx-background-color: -t-card; -fx-background-radius: 12;
+    -fx-border-color: -t-grout; -fx-border-radius: 12; -fx-padding: 16;
+}
+.chat-side { -fx-background-color: #f7f0e4; -fx-padding: 14; }
+.chat-login { -fx-padding: 24; }
+.chat-account, .chat-meta { -fx-text-fill: -t-muted; -fx-font-size: 12px; }
+.chat-kicker { -fx-text-fill: -t-terracotta; -fx-font-weight: bold; -fx-font-size: 12px; }
+.chat-notice { -fx-text-fill: #873e23; }
+.chat-rooms, .chat-rooms .list-cell { -fx-background-color: transparent; }
+.chat-rooms .list-cell { -fx-padding: 9 8; }
+.chat-rooms .list-cell:filled:hover { -fx-background-color: #f1e4d2; -fx-background-radius: 6; }
+.chat-rooms .list-cell:filled:selected { -fx-background-color: #ead7bd; -fx-background-radius: 6;
+    -fx-border-color: transparent transparent transparent -t-terracotta; -fx-border-width: 0 0 0 3; }
+.chat-room-name { -fx-text-fill: -t-ink; -fx-font-weight: bold; }
+.chat-history, .chat-history > .viewport { -fx-background-color: transparent; }
+.chat-history { -fx-padding: 0; -fx-background-insets: 0; }
+.chat-bubble { -fx-padding: 8 12; -fx-background-radius: 10 10 10 2; -fx-background-color: #f0e7d9; }
+.chat-bubble.mine { -fx-background-color: #dce8ed; -fx-background-radius: 10 10 2 10; }
+.chat-text { -fx-text-fill: -t-ink; }
+.chat-author { -fx-text-fill: -t-aegean; -fx-font-weight: bold; -fx-font-size: 12px; }
+.chat-composer { -fx-background-color: white; -fx-border-color: -t-grout; -fx-border-radius: 7; -fx-background-radius: 7; }
+.chat-composer .content { -fx-padding: 8; -fx-background-color: white; }
+.chat-page .combo-box { -fx-background-color: #fffaf1; -fx-border-color: -t-grout; -fx-border-radius: 6; -fx-background-radius: 6; }
+.chat-page .combo-box .list-cell { -fx-text-fill: -t-ink; }
+.chat-side > .card-title { -fx-font-size: 16px; }
