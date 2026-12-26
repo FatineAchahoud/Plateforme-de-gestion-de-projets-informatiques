@@ -1,7 +1,13 @@
 package com.team.integration.service;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +28,7 @@ import org.springframework.web.client.HttpClientErrorException;
 public class ProjectGithubService {
 
     private static final Set<String> ISSUE_STATES = Set.of("open", "closed", "all");
+    private static final Pattern ISSUE_REFERENCE = Pattern.compile("(?<![\\w/&#-])#(\\d{1,9})\\b");
 
     private final ProjectAccessService projectAccessService;
     private final RepositoryLinkService repositoryLinkService;
@@ -50,9 +57,34 @@ public class ProjectGithubService {
 
     public List<CommitResponse> listCommits(CurrentUser user, Long projectId, String branch) {
         RepoContext ctx = open(user, projectId);
-        return githubApiClient.listCommits(ctx.token(), ctx.owner(), ctx.repo(), branch).stream()
+        return githubApiClient.listCommits(ctx.token(), ctx.owner(), ctx.repo(), branch, 30).stream()
                 .map(this::toCommitResponse)
                 .toList();
+    }
+
+    /* Parmi les 100 derniers commits de la branche par défaut, ceux qui citent chacune de ces issues */
+    public Map<Long, List<CommitResponse>> findCommitsCiting(CurrentUser user, Long projectId, Set<Long> issueNumbers) {
+        RepoContext ctx = open(user, projectId);
+        Map<Long, List<CommitResponse>> result = new HashMap<>();
+        for (GithubCommit commit : githubApiClient.listCommits(ctx.token(), ctx.owner(), ctx.repo(), null, 100)) {
+            /* le message ENTIER : "Fixes #3" est souvent écrit sous le titre */
+            for (Long number : citedIssues(commit.commit() != null ? commit.commit().message() : null)) {
+                if (issueNumbers.contains(number)) {
+                    result.computeIfAbsent(number, n -> new ArrayList<>()).add(toCommitResponse(commit));
+                }
+            }
+        }
+        return result;
+    }
+
+    /* "Fixes #3 et #12" -> 3 et 12 ; "autre/depot#3" parle d'un autre dépôt : ignoré */
+    static Set<Long> citedIssues(String message) {
+        Set<Long> numbers = new LinkedHashSet<>();
+        Matcher matcher = ISSUE_REFERENCE.matcher(message == null ? "" : message);
+        while (matcher.find()) {
+            numbers.add(Long.parseLong(matcher.group(1)));
+        }
+        return numbers;
     }
 
     /* Issues du dépôt, SANS les pull requests */

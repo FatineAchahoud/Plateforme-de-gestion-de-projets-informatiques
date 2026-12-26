@@ -7,6 +7,7 @@ import java.util.Optional;
 
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import com.team.integration.dto.GithubBranch;
@@ -64,16 +65,21 @@ public class GithubApiClient {
         return branches == null ? List.of() : List.of(branches);
     }
 
-    /* Les 30 derniers commits, sur une branche donnée ou sur la branche par défaut */
-    public List<GithubCommit> listCommits(String accessToken, String owner, String repo, String branch) {
-        GithubCommit[] commits = restClient.get()
-                .uri(builder -> builder.path("/repos/{owner}/{repo}/commits")
-                        .queryParam("per_page", 30)
-                        .queryParamIfPresent("sha", Optional.ofNullable(branch))
-                        .build(owner, repo))
-                .header("Authorization", "Bearer " + accessToken)
-                .retrieve()
-                .body(GithubCommit[].class);
+    /* Les derniers commits (100 max), sur une branche donnée ou sur la branche par défaut */
+    public List<GithubCommit> listCommits(String accessToken, String owner, String repo, String branch, int count) {
+        GithubCommit[] commits;
+        try {
+            commits = restClient.get()
+                    .uri(builder -> builder.path("/repos/{owner}/{repo}/commits")
+                            .queryParam("per_page", count)
+                            .queryParamIfPresent("sha", Optional.ofNullable(branch))
+                            .build(owner, repo))
+                    .header("Authorization", "Bearer " + accessToken)
+                    .retrieve()
+                    .body(GithubCommit[].class);
+        } catch (HttpClientErrorException.Conflict e) {
+            return List.of();   /* 409 : le dépôt est vide, il n'a encore aucun commit */
+        }
         return commits == null ? List.of() : List.of(commits);
     }
 

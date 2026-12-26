@@ -5,21 +5,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.same;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 
+import com.team.integration.client.TaskServiceClient;
+import com.team.integration.dto.CommitResponse;
 import com.team.integration.dto.CreateIssueRequest;
 import com.team.integration.dto.IssueResponse;
 import com.team.integration.dto.LinkTaskIssueRequest;
+import com.team.integration.dto.TaskCommitsResponse;
 import com.team.integration.dto.TaskIssueLinkResponse;
 import com.team.integration.entity.RepositoryLink;
 import com.team.integration.entity.TaskIssueLink;
@@ -38,6 +44,7 @@ class TaskIssueServiceTest {
     private TaskIssueLinkRepository repository;
     private RepositoryLinkRepository repositoryLinks;
     private ProjectGithubService projectGithubService;
+    private TaskServiceClient taskServiceClient;
     private TaskIssueService service;
 
     @BeforeEach
@@ -45,8 +52,10 @@ class TaskIssueServiceTest {
         repository = mock(TaskIssueLinkRepository.class);
         repositoryLinks = mock(RepositoryLinkRepository.class);
         projectGithubService = mock(ProjectGithubService.class);
+        taskServiceClient = mock(TaskServiceClient.class);   /* toutes les tâches sont valides par défaut */
         ProjectAccessService projectAccessService = mock(ProjectAccessService.class);   /* accès toujours accordé */
-        service = new TaskIssueService(repository, repositoryLinks, projectGithubService, projectAccessService);
+        service = new TaskIssueService(repository, repositoryLinks, projectGithubService, projectAccessService,
+                taskServiceClient);
 
         RepositoryLink study = new RepositoryLink();
         study.setProjectId(2L);
@@ -132,6 +141,35 @@ class TaskIssueServiceTest {
 
         assertThat(service.listForProject(user, 2L)).extracting(TaskIssueLinkResponse::htmlUrl)
                 .containsExactly("https://github.com/aliiiimc/study/issues/1");
+    }
+
+    @Test
+    void unknownTaskCreatesNoIssueOnGithub() {
+        when(repository.findByTaskId(7L)).thenReturn(Optional.empty());
+        doThrow(new IntegrationException(HttpStatus.NOT_FOUND, "La tâche 7 n'existe pas"))
+                .when(taskServiceClient).requireTaskInProject(user, 2L, 7L);
+
+        assertThatThrownBy(() -> service.createIssueForTask(user, 2L, 7L, new CreateIssueRequest("Titre", null)))
+                .isInstanceOf(IntegrationException.class);
+        verify(projectGithubService, never()).createIssue(any(), any(), any());
+    }
+
+    @Test
+    void taskCommitsAreGroupedByTask() {
+        when(repository.findByProjectId(2L)).thenReturn(List.of(link(2L)));
+        CommitResponse commit = new CommitResponse("a", "Login", "Ali", "aliiiimc", null, "https://x");
+        when(projectGithubService.findCommitsCiting(user, 2L, Set.of(1L))).thenReturn(Map.of(1L, List.of(commit)));
+
+        assertThat(service.listTaskCommits(user, 2L))
+                .containsExactly(new TaskCommitsResponse(7L, 1L, List.of(commit)));
+    }
+
+    @Test
+    void noLinkedTaskMeansNoCallToGithub() {
+        when(repository.findByProjectId(2L)).thenReturn(List.of());
+
+        assertThat(service.listTaskCommits(user, 2L)).isEmpty();
+        verify(projectGithubService, never()).findCommitsCiting(any(), any(), any());
     }
 
     private IssueResponse issue(Long number) {

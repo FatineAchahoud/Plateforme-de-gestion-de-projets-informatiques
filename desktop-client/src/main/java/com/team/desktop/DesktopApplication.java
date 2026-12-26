@@ -43,8 +43,9 @@ public class DesktopApplication extends Application {
         Session session = new Session("1");
         IntegrationApi integrationApi = new IntegrationApi("http://localhost:8088", session);
         IntegrationApi projectApi = new IntegrationApi("http://localhost:8082", session, "project-service (port 8082)");
+        IntegrationApi taskApi = new IntegrationApi("http://localhost:8083", session, "task-service (port 8083)");
         GithubPage githubView = new GithubPage(
-                integrationApi, projectApi, url -> getHostServices().showDocument(url));
+                integrationApi, projectApi, taskApi, url -> getHostServices().showDocument(url));
         IntegrationApi dashboardApi = new IntegrationApi("http://localhost:8084", session, "dashboard-service (port 8084)");
         IntegrationApi issueApi = new IntegrationApi("http://localhost:8085", session, "issue-service (port 8085)");
         DashboardPage dashboardView = new DashboardPage(projectApi, dashboardApi, issueApi);

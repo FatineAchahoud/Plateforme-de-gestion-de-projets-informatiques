@@ -160,6 +160,18 @@ class ApiContractTest {
     }
 
     @Test
+    void readsTaskCommits() throws ApiException {
+        respond("GET /api/integration/projects/2/task-commits", 200, """
+                [{"taskId":101,"issueNumber":3,"commits":[{"sha":"1e103bf","message":"Login","authorName":"Ali",
+                  "authorLogin":null,"date":"2026-12-03T16:33:57Z","htmlUrl":"https://x"}]}]""");
+
+        GithubModels.TaskCommits[] tasks = api.get("/api/integration/projects/2/task-commits", GithubModels.TaskCommits[].class);
+
+        assertEquals(3L, tasks[0].issueNumber());
+        assertEquals("Login", tasks[0].commits().get(0).message());
+    }
+
+    @Test
     void sendsANewIssueAsJson() throws ApiException {
         respond("POST /issues", 200, "{\"number\":4,\"title\":\"Nouvelle\",\"state\":\"open\",\"labels\":[],\"comments\":0,"
                 + "\"htmlUrl\":\"https://github.com/x/y/issues/4\"}");

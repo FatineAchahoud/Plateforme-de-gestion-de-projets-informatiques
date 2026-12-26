@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.team.integration.dto.CreateIssueRequest;
 import com.team.integration.dto.LinkTaskIssueRequest;
+import com.team.integration.dto.TaskCommitsResponse;
 import com.team.integration.dto.TaskIssueLinkResponse;
 import com.team.integration.security.CurrentUserResolver;
 import com.team.integration.service.TaskIssueService;
@@ -61,5 +62,10 @@ public class TaskIssueController {
     @GetMapping("/task-issues")
     public List<TaskIssueLinkResponse> list(HttpServletRequest request, @PathVariable Long projectId) {
         return taskIssueService.listForProject(currentUserResolver.resolve(request), projectId);
+    }
+
+    @GetMapping("/task-commits")
+    public List<TaskCommitsResponse> commits(HttpServletRequest request, @PathVariable Long projectId) {
+        return taskIssueService.listTaskCommits(currentUserResolver.resolve(request), projectId);
     }
 }

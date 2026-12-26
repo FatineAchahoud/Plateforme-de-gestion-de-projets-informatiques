@@ -31,3 +31,6 @@ app:
 
 project-service:
   url: ${PROJECT_SERVICE_URL:http://localhost:8082}
+
+task-service:
+  url: ${TASK_SERVICE_URL:http://localhost:8083}
