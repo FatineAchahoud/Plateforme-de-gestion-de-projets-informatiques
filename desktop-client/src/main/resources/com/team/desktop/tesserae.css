@@ -426,3 +426,94 @@
 .classic-fonts .page-title {
     -fx-font-weight: 600;
 }
+
+/* ---------- Activité du dépôt : onglets, lignes, formulaire d'issue ---------- */
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+.tab-pane > .tab-header-area .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 8 8 0 0;
+    -fx-padding: 6 18 6 18;
+}
+.tab-pane > .tab-header-area .tab:selected {
+    -fx-background-color: rgba(192, 138, 46, 0.20);
+}
+.tab-pane .tab .tab-label {
+    -fx-text-fill: -t-muted;
+    -fx-font-size: 14px;
+}
+.tab-pane .tab:selected .tab-label {
+    -fx-text-fill: -t-ink;
+    -fx-font-weight: bold;
+}
+.tab-pane > .tab-content-area {
+    -fx-background-color: transparent;
+}
+.list-scroll,
+.list-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+.list-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+.activity-row {
+    -fx-background-color: rgba(255, 255, 255, 0.65);
+    -fx-background-radius: 10;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 10;
+    -fx-padding: 10 14 10 14;
+}
+.row-title {
+    -fx-text-fill: -t-ink;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+.row-title:hover {
+    -fx-text-fill: -t-terracotta;
+}
+.row-meta {
+    -fx-text-fill: -t-muted;
+    -fx-font-size: 12px;
+}
+.chip {
+    -fx-background-color: #eadfca;
+    -fx-text-fill: -t-ink;
+    -fx-background-radius: 6;
+    -fx-padding: 3 8 3 8;
+    -fx-font-family: "Consolas";
+    -fx-font-size: 12px;
+    -fx-min-width: 60;
+    -fx-alignment: center;
+}
+.chip.chip-open {
+    -fx-background-color: #e5ecd6;
+    -fx-text-fill: -t-olive;
+}
+.chip.chip-closed {
+    -fx-background-color: #efdad3;
+    -fx-text-fill: #8a3b25;
+}
+.issue-form {
+    -fx-background-color: rgba(192, 138, 46, 0.09);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(192, 138, 46, 0.30);
+    -fx-border-radius: 10;
+    -fx-padding: 14;
+}
+.text-area,
+.text-area .content {
+    -fx-background-color: white;
+}
+.text-area {
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+.empty-label {
+    -fx-text-fill: -t-muted;
+    -fx-font-style: italic;
+}

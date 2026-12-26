@@ -3,3 +3,16 @@ out/
 .idea/
 *.iml
 .claude/
+
+# Secrets : ne jamais envoyer sur Git (mots de passe, clés, jetons)
+.env
+.env.*
+!.env.example
+*.pem
+
+# Images sources du desktop-client : volumineuses et plus utilisées par le code
+# (l'application charge frieze-band, texture-*-soft et icon-mark, pas ces originaux)
+desktop-client/src/main/resources/com/team/desktop/images/frieze.png
+desktop-client/src/main/resources/com/team/desktop/images/texture-ivory.png
+desktop-client/src/main/resources/com/team/desktop/images/texture-dark.png
+desktop-client/src/main/resources/com/team/desktop/images/icon.png
