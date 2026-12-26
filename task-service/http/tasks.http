@@ -1,0 +1,106 @@
+### 1. Créer une tâche (à lancer EN PREMIER : mémorise l'id dans {{taskId}})
+POST http://localhost:8083/api/tasks
+Content-Type: application/json
+
+{
+  "title": "Créer la page de login",
+  "description": "Formulaire email et mot de passe",
+  "priority": "HIGH",
+  "type": "FEATURE",
+  "projectId": 1,
+  "createdBy": 1,
+  "dueDate": "2026-12-20"
+}
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### 2. Lire la tâche créée
+GET http://localhost:8083/api/tasks/{{taskId}}
+
+### 3. Lister les tâches du projet 1
+GET http://localhost:8083/api/tasks?projectId=1
+
+### 4. Modifier la tâche (attendu 200)
+PUT http://localhost:8083/api/tasks/{{taskId}}
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "title": "Créer la page de connexion",
+  "description": "Formulaire email, mot de passe, lien d'oubli",
+  "priority": "CRITICAL",
+  "type": "FEATURE",
+  "dueDate": "2026-12-22"
+}
+
+### 5. Erreur volontaire : titre vide (attendu 400)
+POST http://localhost:8083/api/tasks
+Content-Type: application/json
+
+{ "title": "", "priority": "HIGH", "type": "BUG", "projectId": 1, "createdBy": 1 }
+
+### 6. Erreur volontaire : tâche inexistante (attendu 404)
+GET http://localhost:8083/api/tasks/999
+
+### 8. Modifier : la modification est enregistrée dans l'historique
+PUT http://localhost:8083/api/tasks/{{taskId}}
+Content-Type: application/json
+X-User-Id: 2
+
+{
+  "title": "Page de connexion v2",
+  "description": "Formulaire email et mot de passe",
+  "priority": "HIGH",
+  "type": "FEATURE",
+  "dueDate": "2026-12-25"
+}
+
+### 9. Passer la tâche en cours
+PATCH http://localhost:8083/api/tasks/{{taskId}}/status
+Content-Type: application/json
+X-User-Id: 2
+
+{ "status": "IN_PROGRESS" }
+
+### 10. Erreur : même statut une seconde fois (attendu 409)
+PATCH http://localhost:8083/api/tasks/{{taskId}}/status
+Content-Type: application/json
+X-User-Id: 2
+
+{ "status": "IN_PROGRESS" }
+
+### 11. S'auto-affecter (utilisateur 3)
+POST http://localhost:8083/api/tasks/{{taskId}}/self-assign
+X-User-Id: 3
+
+### 12. Erreur : un autre utilisateur essaie de la prendre (attendu 409)
+POST http://localhost:8083/api/tasks/{{taskId}}/self-assign
+X-User-Id: 4
+
+### 13. Affecter à l'utilisateur 5
+PATCH http://localhost:8083/api/tasks/{{taskId}}/assignee
+Content-Type: application/json
+X-User-Id: 2
+
+{ "assigneeId": 5 }
+
+### 14. Historique de la tâche
+GET http://localhost:8083/api/tasks/{{taskId}}/history
+
+### 15. Filtres combinés
+GET http://localhost:8083/api/tasks?projectId=1&status=IN_PROGRESS&priority=HIGH
+
+### 16. Tableau Kanban du projet 1
+GET http://localhost:8083/api/tasks/board?projectId=1
+
+### 17. Erreur : en-tête X-User-Id manquant (attendu 400)
+PATCH http://localhost:8083/api/tasks/{{taskId}}/status
+Content-Type: application/json
+
+{ "status": "DONE" }
+
+### 18. Supprimer la tâche (à lancer EN DERNIER, attendu 204)
+DELETE http://localhost:8083/api/tasks/{{taskId}}
+
+### 19. Vérifier la suppression (attendu 404)
+GET http://localhost:8083/api/tasks/{{taskId}}

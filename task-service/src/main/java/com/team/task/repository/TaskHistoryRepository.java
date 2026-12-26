@@ -8,4 +8,5 @@ import java.util.List;
 public interface TaskHistoryRepository extends JpaRepository<TaskHistory, Long> {
 
     List<TaskHistory> findByTaskIdOrderByChangedAtDesc(Long taskId);
+    void deleteByTaskId(Long taskId);
 }
