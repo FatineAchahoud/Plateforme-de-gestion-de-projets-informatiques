@@ -8,6 +8,7 @@ import com.team.desktop.github.ApiException;
 import com.team.desktop.github.FxAsync;
 import com.team.desktop.project.ProjectModels.*;
 
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -44,6 +45,7 @@ public class TeamMembersPane extends VBox {
         this.onProjectStructureChanged = onProjectStructureChanged;
 
         setSpacing(14);
+        setPadding(new Insets(12, 0, 4, 0));
 
         statusLabel.getStyleClass().add("status");
         statusLabel.setWrapText(true);

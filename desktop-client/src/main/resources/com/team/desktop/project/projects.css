@@ -154,3 +154,11 @@
     -fx-font-size: 14px;
     -fx-text-fill: -t-ink;
 }
+
+.dialog-pane.proj-dialog {
+    -fx-background-color: -t-stone;
+}
+.dialog-pane.proj-dialog .button-bar .button {
+    -fx-background-radius: 8;
+    -fx-padding: 8 16 8 16;
+}

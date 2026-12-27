@@ -83,10 +83,10 @@ public class MyInvitationsDialog extends Dialog<Boolean> {
                 inboxTitle,
                 inboxScroll);
         content.setPadding(new Insets(18));
-        content.getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
-        content.getStylesheets().add(getClass().getResource("/com/team/desktop/project/projects.css").toExternalForm());
-
         getDialogPane().setContent(content);
+        getDialogPane().getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
+        getDialogPane().getStylesheets().add(getClass().getResource("/com/team/desktop/project/projects.css").toExternalForm());
+        getDialogPane().getStyleClass().add("proj-dialog");
         setResultConverter(btn -> joinedAnyProject);
 
         loadMyPendingInvitations();

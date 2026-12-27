@@ -135,9 +135,10 @@ public class ProjectFormDialog extends Dialog<ProjectFormDialog.FormResult> {
             root.getChildren().addAll(stacksLbl, stackScroll);
         }
 
-        root.getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
-        root.getStylesheets().add(getClass().getResource("/com/team/desktop/project/projects.css").toExternalForm());
         getDialogPane().setContent(root);
+        getDialogPane().getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
+        getDialogPane().getStylesheets().add(getClass().getResource("/com/team/desktop/project/projects.css").toExternalForm());
+        getDialogPane().getStyleClass().add("proj-dialog");
 
         Button saveButton = (Button) getDialogPane().lookupButton(saveType);
         saveButton.getStyleClass().add("primary");
