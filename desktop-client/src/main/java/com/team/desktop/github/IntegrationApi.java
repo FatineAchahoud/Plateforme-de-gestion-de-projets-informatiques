@@ -51,6 +51,10 @@ public class IntegrationApi {
         return send(withJsonBody(path, body, "PUT"), type);
     }
 
+    public <T> T patch(String path, Object body, Class<T> type) throws ApiException {
+        return send(withJsonBody(path, body, "PATCH"), type);
+    }
+
     public void delete(String path) throws ApiException {
         send(HttpRequest.newBuilder(URI.create(baseUrl + path)).DELETE(), Void.class);
     }

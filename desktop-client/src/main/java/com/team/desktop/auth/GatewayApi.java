@@ -45,6 +45,11 @@ public final class GatewayApi extends IntegrationApi {
     }
 
     @Override
+    public <T> T patch(String path, Object body, Class<T> type) throws ApiException {
+        return send("PATCH", path, body, type);
+    }
+
+    @Override
     public void delete(String path) throws ApiException {
         send("DELETE", path, null, Void.class);
     }
