@@ -12,3 +12,5 @@ spring:
     hibernate:
       ddl-auto: update
     show-sql: true
+project-service:
+  url: ${PROJECT_SERVICE_URL:http://localhost:8082}

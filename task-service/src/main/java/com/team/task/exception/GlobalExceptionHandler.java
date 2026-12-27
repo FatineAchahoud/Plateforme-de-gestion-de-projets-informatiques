@@ -26,6 +26,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInvalidOperation(InvalidTaskOperationException ex) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), null);
     }
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
+        return build(ex.getStatus(), ex.getMessage(), null);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {

@@ -26,8 +26,5 @@ public record TaskCreateRequest(
 
         Long assigneeId,
 
-        LocalDate dueDate,
-
-        @NotNull(message = "Le créateur est obligatoire")
-        Long createdBy
+        LocalDate dueDate
 ) {}

@@ -20,11 +20,13 @@ public class TaskService {
 
     private final TaskRepository taskRepository;
     private final TaskHistoryRepository historyRepository;
+    private final ProjectMembershipService access;
 
     // ---------- CRUD ----------
 
     @Transactional
-    public TaskResponse create(TaskCreateRequest request) {
+    public TaskResponse create(TaskCreateRequest request, Long userId) {
+        access.assertMember(request.projectId(), userId);
         Task task = Task.builder()
                 .title(request.title())
                 .description(request.description())
@@ -32,25 +34,25 @@ public class TaskService {
                 .type(request.type())
                 .projectId(request.projectId())
                 .assigneeId(request.assigneeId())
-                .createdBy(request.createdBy())
+                .createdBy(userId)
                 .dueDate(request.dueDate())
                 .build();
         Task saved = taskRepository.save(task);
-        recordChange(saved, "creation", null, saved.getTitle(), request.createdBy());
+        recordChange(saved, "creation", null, saved.getTitle(), userId);
         return TaskResponse.from(saved);
     }
 
     @Transactional(readOnly = true)
-    public TaskResponse getById(Long id) {
-        return TaskResponse.from(findOrThrow(id));
+    public TaskResponse getById(Long id, Long userId) {
+        return TaskResponse.from(findAuthorized(id, userId));
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> list(Long projectId, TaskStatus status, Long assigneeId, TaskPriority priority) {
+    public List<TaskResponse> list(Long projectId, TaskStatus status, Long assigneeId,
+                                   TaskPriority priority, Long userId) {
+        access.assertMember(projectId, userId);
         List<Specification<Task>> specs = new ArrayList<>();
-        if (projectId != null) {
-            specs.add((root, query, cb) -> cb.equal(root.get("projectId"), projectId));
-        }
+        specs.add((root, query, cb) -> cb.equal(root.get("projectId"), projectId));
         if (status != null) {
             specs.add((root, query, cb) -> cb.equal(root.get("status"), status));
         }
@@ -66,7 +68,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse update(Long id, TaskUpdateRequest request, Long userId) {
-        Task task = findOrThrow(id);
+        Task task = findAuthorized(id, userId);
 
         recordChange(task, "title", task.getTitle(), request.title(), userId);
         recordChange(task, "description", task.getDescription(), request.description(), userId);
@@ -83,8 +85,8 @@ public class TaskService {
     }
 
     @Transactional
-    public void delete(Long id) {
-        Task task = findOrThrow(id);
+    public void delete(Long id, Long userId) {
+        Task task = findAuthorized(id, userId);
         historyRepository.deleteByTaskId(id);
         taskRepository.delete(task);
     }
@@ -93,7 +95,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse changeStatus(Long id, TaskStatus newStatus, Long userId) {
-        Task task = findOrThrow(id);
+        Task task = findAuthorized(id, userId);
         if (task.getStatus() == newStatus) {
             throw new InvalidTaskOperationException("La tâche est déjà au statut " + newStatus);
         }
@@ -104,7 +106,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse assign(Long id, Long assigneeId, Long userId) {
-        Task task = findOrThrow(id);
+        Task task = findAuthorized(id, userId);
         recordChange(task, "assigneeId", task.getAssigneeId(), assigneeId, userId);
         task.setAssigneeId(assigneeId);
         return TaskResponse.from(taskRepository.save(task));
@@ -112,7 +114,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse selfAssign(Long id, Long userId) {
-        Task task = findOrThrow(id);
+        Task task = findAuthorized(id, userId);
         if (task.getAssigneeId() != null && !task.getAssigneeId().equals(userId)) {
             throw new InvalidTaskOperationException(
                     "La tâche est déjà affectée à l'utilisateur " + task.getAssigneeId());
@@ -123,7 +125,8 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public BoardResponse getBoard(Long projectId) {
+    public BoardResponse getBoard(Long projectId, Long userId) {
+        access.assertMember(projectId, userId);
         Map<TaskStatus, List<TaskResponse>> columns = new EnumMap<>(TaskStatus.class);
         for (TaskStatus status : TaskStatus.values()) {
             columns.put(status, new ArrayList<>());
@@ -136,24 +139,27 @@ public class TaskService {
     // ---------- Historique ----------
 
     @Transactional(readOnly = true)
-    public List<TaskHistoryResponse> getHistory(Long id) {
-        findOrThrow(id);
+    public List<TaskHistoryResponse> getHistory(Long id, Long userId) {
+        findAuthorized(id, userId);
         return historyRepository.findByTaskIdOrderByChangedAtDesc(id)
                 .stream().map(TaskHistoryResponse::from).toList();
     }
 
     // ---------- Méthodes internes ----------
 
-    private Task findOrThrow(Long id) {
-        return taskRepository.findById(id)
+    /** Charge la tâche, puis vérifie que l'utilisateur est membre de son projet. */
+    private Task findAuthorized(Long id, Long userId) {
+        Task task = taskRepository.findById(id)
                 .orElseThrow(() -> new TaskNotFoundException(id));
+        access.assertMember(task.getProjectId(), userId);
+        return task;
     }
 
     private void recordChange(Task task, String field, Object oldValue, Object newValue, Long userId) {
         String oldStr = oldValue == null ? null : oldValue.toString();
         String newStr = newValue == null ? null : newValue.toString();
         if (Objects.equals(oldStr, newStr)) {
-            return; // rien n'a changé, on n'enregistre rien
+            return;
         }
         historyRepository.save(TaskHistory.builder()
                 .task(task)
@@ -164,7 +170,6 @@ public class TaskService {
                 .build());
     }
 
-    // les colonnes old_value / new_value font 255 caractères max
     private String truncate(String value) {
         if (value == null || value.length() <= 255) {
             return value;
