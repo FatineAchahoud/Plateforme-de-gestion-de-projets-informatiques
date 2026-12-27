@@ -131,7 +131,7 @@ public final class CollaborationPage extends VBox {
             loginNotice.setText(error.getMessage());
         });
     }
-    @FXML private void logout() {
+    @FXML public void logout() {
         revision++;
         if (owner != null) owner.removeEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, shutdown);
         owner = null;
