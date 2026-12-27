@@ -8,6 +8,7 @@ import java.util.Map;
 import com.team.desktop.dashboard.DashboardPage;
 import com.team.desktop.github.GithubPage;
 import com.team.desktop.github.IntegrationApi;
+import com.team.desktop.project.ProjectsPage;
 import com.team.desktop.ui.Assets;
 import com.team.desktop.ui.TesseraTransition;
 import com.team.desktop.diagrameditor.DiagramEditorView;
@@ -49,13 +50,14 @@ public class DesktopApplication extends Application {
         IntegrationApi dashboardApi = new IntegrationApi("http://localhost:8084", session, "dashboard-service (port 8084)");
         IntegrationApi issueApi = new IntegrationApi("http://localhost:8085", session, "issue-service (port 8085)");
         DashboardPage dashboardView = new DashboardPage(projectApi, dashboardApi, issueApi);
+        ProjectsPage projectsView = new ProjectsPage(projectApi);
 
         /* Les modules de l'application : chaque membre remplace null par son écran quand sa partie est prête */
         modules = List.of(
                 new AppModule("dashboard", "Tableau de bord", "Statistiques, progression et problèmes",
                         "emblem-dashboard.png", () -> dashboardView),
                 new AppModule("projects", "Projets", "Créer, organiser et suivre les projets",
-                        "emblem-projects.png", null),
+                        "emblem-projects.png", () -> projectsView),
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",
                         "emblem-tasks.png", null),
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
@@ -66,7 +68,7 @@ public class DesktopApplication extends Application {
                         "emblem-github.png", () -> githubView));
 
         BorderPane workspace = new BorderPane(content);
-        workspace.setTop(buildTopBar(session, githubView));
+        workspace.setTop(buildTopBar(session, githubView, projectsView));
         workspace.getStyleClass().add("workspace");
 
         BorderPane shell = new BorderPane(workspace);
@@ -136,7 +138,7 @@ public class DesktopApplication extends Application {
     }
 
     /* TEMPORAIRE : en attendant l'écran de login, on choisit l'utilisateur à la main */
-    private HBox buildTopBar(Session session, GithubPage githubView) {
+    private HBox buildTopBar(Session session, GithubPage githubView, ProjectsPage projectsView) {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
@@ -151,6 +153,7 @@ public class DesktopApplication extends Application {
         applyButton.setOnAction(event -> {
             session.setUserId(userField.getText().trim());
             githubView.refresh();
+            projectsView.refresh();
         });
 
         HBox bar = new HBox(10, spacer, hint, userField, applyButton);
