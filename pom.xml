@@ -25,6 +25,7 @@
         <module>collaboration-service</module>
         <module>auth-service</module>
         <module>project-service</module>
+        <module>task-service</module>
         <module>diagram-service</module>
         <module>integration-service</module>
         <module>issue-service</module>
