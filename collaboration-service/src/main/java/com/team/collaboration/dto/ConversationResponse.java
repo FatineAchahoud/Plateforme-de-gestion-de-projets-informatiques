@@ -13,6 +13,9 @@ public record ConversationResponse(
         String channelKey,
         String createdByUserId,
         Instant createdAt,
-        Instant archivedAt
+        Instant archivedAt,
+        String groupManagerUserId,
+        String directUserAId,
+        String directUserBId
 ) {
 }

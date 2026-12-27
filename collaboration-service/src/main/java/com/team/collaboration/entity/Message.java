@@ -57,7 +57,11 @@ public class Message {
         this.conversation = Objects.requireNonNull(conversation);
         this.senderUserId = Objects.requireNonNull(senderUserId);
         this.content = Objects.requireNonNull(content);
-        this.sentAt = Instant.now();
+        this.sentAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+    }
+
+    public void orderAfter(Instant previous) {
+        if (!sentAt.isAfter(previous)) sentAt = previous.plus(1, java.time.temporal.ChronoUnit.MICROS);
     }
 
     public UUID getId() { return id; }

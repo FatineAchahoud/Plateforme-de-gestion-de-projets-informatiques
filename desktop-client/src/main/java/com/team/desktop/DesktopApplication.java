@@ -8,6 +8,7 @@ import java.util.Map;
 import com.team.desktop.dashboard.DashboardPage;
 import com.team.desktop.github.GithubPage;
 import com.team.desktop.github.IntegrationApi;
+import com.team.desktop.project.ProjectsPage;
 import com.team.desktop.ui.Assets;
 import com.team.desktop.ui.TesseraTransition;
 import com.team.desktop.diagrameditor.DiagramEditorView;
@@ -43,29 +44,31 @@ public class DesktopApplication extends Application {
         Session session = new Session("1");
         IntegrationApi integrationApi = new IntegrationApi("http://localhost:8088", session);
         IntegrationApi projectApi = new IntegrationApi("http://localhost:8082", session, "project-service (port 8082)");
+        IntegrationApi taskApi = new IntegrationApi("http://localhost:8083", session, "task-service (port 8083)");
         GithubPage githubView = new GithubPage(
-                integrationApi, projectApi, url -> getHostServices().showDocument(url));
+                integrationApi, projectApi, taskApi, url -> getHostServices().showDocument(url));
         IntegrationApi dashboardApi = new IntegrationApi("http://localhost:8084", session, "dashboard-service (port 8084)");
         IntegrationApi issueApi = new IntegrationApi("http://localhost:8085", session, "issue-service (port 8085)");
         DashboardPage dashboardView = new DashboardPage(projectApi, dashboardApi, issueApi);
+        ProjectsPage projectsView = new ProjectsPage(projectApi);
 
         /* Les modules de l'application : chaque membre remplace null par son écran quand sa partie est prête */
         modules = List.of(
                 new AppModule("dashboard", "Tableau de bord", "Statistiques, progression et problèmes",
                         "emblem-dashboard.png", () -> dashboardView),
                 new AppModule("projects", "Projets", "Créer, organiser et suivre les projets",
-                        "emblem-projects.png", null),
+                        "emblem-projects.png", () -> projectsView),
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",
                         "emblem-tasks.png", null),
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
                         "emblem-diagrams.png", DiagramEditorView::new),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
-                        "emblem-collaboration.png", null),
+                        "emblem-collaboration.png", com.team.desktop.collaboration.CollaborationPage::new),
                 new AppModule("github", "GitHub", "Compte, dépôts, commits et issues",
                         "emblem-github.png", () -> githubView));
 
         BorderPane workspace = new BorderPane(content);
-        workspace.setTop(buildTopBar(session, githubView));
+        workspace.setTop(buildTopBar(session, githubView, projectsView));
         workspace.getStyleClass().add("workspace");
 
         BorderPane shell = new BorderPane(workspace);
@@ -135,7 +138,7 @@ public class DesktopApplication extends Application {
     }
 
     /* TEMPORAIRE : en attendant l'écran de login, on choisit l'utilisateur à la main */
-    private HBox buildTopBar(Session session, GithubPage githubView) {
+    private HBox buildTopBar(Session session, GithubPage githubView, ProjectsPage projectsView) {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
@@ -150,6 +153,7 @@ public class DesktopApplication extends Application {
         applyButton.setOnAction(event -> {
             session.setUserId(userField.getText().trim());
             githubView.refresh();
+            projectsView.refresh();
         });
 
         HBox bar = new HBox(10, spacer, hint, userField, applyButton);

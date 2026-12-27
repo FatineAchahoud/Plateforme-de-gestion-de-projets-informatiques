@@ -13,6 +13,8 @@ import java.util.UUID;
 public interface MessageRepository
         extends JpaRepository<Message, UUID> {
 
+    java.util.Optional<Message> findFirstByConversation_IdOrderBySentAtDescIdDesc(UUID conversationId);
+
     Slice<Message> findByConversation_IdOrderBySentAtDescIdDesc(
             UUID conversationId,
             Pageable pageable

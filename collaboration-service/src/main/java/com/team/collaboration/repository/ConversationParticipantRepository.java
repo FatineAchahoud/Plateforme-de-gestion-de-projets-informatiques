@@ -11,6 +11,9 @@ import java.util.UUID;
 public interface ConversationParticipantRepository
         extends JpaRepository<ConversationParticipant, UUID> {
 
+    Slice<ConversationParticipant> findByConversation_IdAndLeftAtIsNullAndUserIdInOrderByJoinedAtAscIdAsc(
+            UUID conversationId, java.util.Collection<String> userIds, Pageable pageable);
+
     Optional<ConversationParticipant> findByConversation_IdAndUserId(
             UUID conversationId,
             String userId

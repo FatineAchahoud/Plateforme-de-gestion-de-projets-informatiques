@@ -17,6 +17,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("web-test")
 class HealthEndpointTest {
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private org.springframework.jdbc.core.simple.JdbcClient database;
+
+    // This profile exercises HTTP and Jackson without a database.
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.team.collaboration.repository.ConversationRepository conversations;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.team.collaboration.repository.ConversationParticipantRepository participants;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.team.collaboration.repository.MessageRepository messages;
+
     @Autowired
     private TestRestTemplate http;
 

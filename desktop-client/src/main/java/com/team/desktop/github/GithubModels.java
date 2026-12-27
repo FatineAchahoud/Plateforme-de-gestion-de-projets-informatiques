@@ -100,8 +100,28 @@ public final class GithubModels {
             String linkedAt) {
     }
 
+    /* GET .../task-commits : les commits qui citent l'issue de chaque tâche liée */
+    public record TaskCommits(Long taskId, Long issueNumber, List<Commit> commits) {
+    }
+
     /* Corps de PUT .../tasks/{taskId}/issue : lier une issue qui existe déjà */
     public record LinkIssueRequest(Long issueNumber) {
+    }
+
+    /* ---------- task-service (partie de Nada), lu en lecture seule ---------- */
+
+    /* GET /api/tasks?projectId={id} : un tableau de tâches ; on ne lit que ces champs */
+    public record Task(Long id, String title, String status) {
+
+        public String statusText() {
+            return switch (status == null ? "" : status) {
+                case "TO_DO" -> "À faire";
+                case "IN_PROGRESS" -> "En cours";
+                case "IN_REVIEW" -> "En revue";
+                case "DONE" -> "Terminée";
+                default -> "—";
+            };
+        }
     }
 
     /* ---------- project-service (partie de Rabie), lu en lecture seule ---------- */

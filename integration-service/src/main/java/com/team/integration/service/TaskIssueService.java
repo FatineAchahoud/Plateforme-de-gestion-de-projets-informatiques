@@ -2,14 +2,19 @@ package com.team.integration.service;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+import com.team.integration.client.TaskServiceClient;
+import com.team.integration.dto.CommitResponse;
 import com.team.integration.dto.CreateIssueRequest;
 import com.team.integration.dto.IssueResponse;
 import com.team.integration.dto.LinkTaskIssueRequest;
+import com.team.integration.dto.TaskCommitsResponse;
 import com.team.integration.dto.TaskIssueLinkResponse;
 import com.team.integration.entity.RepositoryLink;
 import com.team.integration.entity.TaskIssueLink;
@@ -25,15 +30,18 @@ public class TaskIssueService {
     private final RepositoryLinkRepository repositoryLinkRepository;
     private final ProjectGithubService projectGithubService;
     private final ProjectAccessService projectAccessService;
+    private final TaskServiceClient taskServiceClient;
 
     public TaskIssueService(TaskIssueLinkRepository taskIssueLinkRepository,
                             RepositoryLinkRepository repositoryLinkRepository,
                             ProjectGithubService projectGithubService,
-                            ProjectAccessService projectAccessService) {
+                            ProjectAccessService projectAccessService,
+                            TaskServiceClient taskServiceClient) {
         this.taskIssueLinkRepository = taskIssueLinkRepository;
         this.repositoryLinkRepository = repositoryLinkRepository;
         this.projectGithubService = projectGithubService;
         this.projectAccessService = projectAccessService;
+        this.taskServiceClient = taskServiceClient;
     }
 
     /* Crée une nouvelle issue GitHub pour la tâche, puis enregistre le lien */
@@ -42,6 +50,7 @@ public class TaskIssueService {
         projectAccessService.requireMember(user, projectId);
         RepositoryLink repository = requireRepository(projectId);
         TaskIssueLink link = linkToFill(projectId, taskId, repository);
+        taskServiceClient.requireTaskInProject(user, projectId, taskId);   /* avant de créer quoi que ce soit sur GitHub */
         IssueResponse issue = projectGithubService.createIssue(user, projectId, request);
         return toResponse(save(link, user, projectId, taskId, repository, issue), issue.title(), issue.state());
     }
@@ -55,6 +64,7 @@ public class TaskIssueService {
         projectAccessService.requireMember(user, projectId);
         RepositoryLink repository = requireRepository(projectId);
         TaskIssueLink link = linkToFill(projectId, taskId, repository);
+        taskServiceClient.requireTaskInProject(user, projectId, taskId);   /* avant de créer quoi que ce soit sur GitHub */
         IssueResponse issue = projectGithubService.getIssue(user, projectId, request.issueNumber());
         return toResponse(save(link, user, projectId, taskId, repository, issue), issue.title(), issue.state());
     }
@@ -80,10 +90,31 @@ public class TaskIssueService {
     /* Toutes les liaisons du projet, sans appeler GitHub (pour marquer les tâches dans une liste) */
     public List<TaskIssueLinkResponse> listForProject(CurrentUser user, Long projectId) {
         projectAccessService.requireMember(user, projectId);
+        return currentLinks(projectId).stream()
+                .map(link -> toResponse(link, link.getIssueTitle(), null))
+                .toList();
+    }
+
+    /* Pour chaque tâche liée, les commits qui citent son issue : UN seul appel à GitHub pour tout le projet */
+    public List<TaskCommitsResponse> listTaskCommits(CurrentUser user, Long projectId) {
+        projectAccessService.requireMember(user, projectId);
+        List<TaskIssueLink> links = currentLinks(projectId);
+        if (links.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<CommitResponse>> commits = projectGithubService.findCommitsCiting(user, projectId,
+                links.stream().map(TaskIssueLink::getIssueNumber).collect(Collectors.toSet()));
+        return links.stream()
+                .map(link -> new TaskCommitsResponse(link.getTaskId(), link.getIssueNumber(),
+                        commits.getOrDefault(link.getIssueNumber(), List.of())))
+                .toList();
+    }
+
+    /* Les liaisons du projet qui concernent le dépôt lié aujourd'hui */
+    private List<TaskIssueLink> currentLinks(Long projectId) {
         Optional<RepositoryLink> repository = repositoryLinkRepository.findByProjectId(projectId);
         return taskIssueLinkRepository.findByProjectId(projectId).stream()
                 .filter(link -> repository.isPresent() && belongsTo(link, repository.get()))
-                .map(link -> toResponse(link, link.getIssueTitle(), null))
                 .toList();
     }
 
