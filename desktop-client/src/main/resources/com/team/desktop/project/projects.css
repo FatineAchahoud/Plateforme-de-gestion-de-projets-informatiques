@@ -1,0 +1,156 @@
+/* ===== Module Projets & Équipes (Rabie) — styles locaux compatibles Tesserae ===== */
+
+.proj-kpi-card {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 12;
+    -fx-padding: 14 20 14 20;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.08), 12, 0, 0, 3);
+}
+.proj-kpi-value {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-ink;
+}
+.classic-fonts .proj-kpi-value {
+    -fx-font-family: "Cinzel";
+}
+.proj-kpi-value.accent-progress {
+    -fx-text-fill: -t-aegean;
+}
+.proj-kpi-value.accent-done {
+    -fx-text-fill: -t-olive;
+}
+.proj-kpi-value.accent-overdue {
+    -fx-text-fill: -t-terracotta;
+}
+.proj-kpi-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -t-muted;
+}
+
+.proj-filter-bar {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 12;
+    -fx-padding: 14 18 14 18;
+}
+
+.proj-list-item {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 12;
+    -fx-padding: 14 16 14 16;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.06), 10, 0, 0, 2);
+}
+.proj-list-item:hover {
+    -fx-border-color: -t-gold;
+}
+.proj-list-item.selected {
+    -fx-background-color: rgba(255, 249, 236, 0.98);
+    -fx-border-color: -t-terracotta;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(169, 83, 47, 0.16), 14, 0, 0, 4);
+}
+.proj-item-name {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-ink;
+}
+.classic-fonts .proj-item-name {
+    -fx-font-family: "Cinzel";
+}
+
+/* Badges de statut projet */
+.badge.proj-status-planning {
+    -fx-background-color: #ece5d5;
+    -fx-text-fill: -t-muted;
+}
+.badge.proj-status-progress {
+    -fx-background-color: rgba(47, 90, 122, 0.14);
+    -fx-text-fill: -t-aegean;
+}
+.badge.proj-status-hold {
+    -fx-background-color: rgba(192, 138, 46, 0.18);
+    -fx-text-fill: #8d6119;
+}
+.badge.proj-status-done {
+    -fx-background-color: #e5ecd6;
+    -fx-text-fill: -t-olive;
+}
+.badge.proj-status-archived {
+    -fx-background-color: #e4ded3;
+    -fx-text-fill: #6a6054;
+}
+.badge.proj-overdue {
+    -fx-background-color: #f6dfd8;
+    -fx-text-fill: #93321f;
+}
+.badge.proj-inv-pending {
+    -fx-background-color: rgba(192, 138, 46, 0.20);
+    -fx-text-fill: #8d6119;
+}
+.badge.proj-inv-rejected {
+    -fx-background-color: #f6dfd8;
+    -fx-text-fill: #93321f;
+}
+
+/* Pastilles de stacks technologiques */
+.proj-stack-chip {
+    -fx-background-color: rgba(47, 90, 122, 0.09);
+    -fx-border-color: rgba(47, 90, 122, 0.24);
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 4 10 4 12;
+}
+.proj-stack-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-aegean;
+}
+.proj-stack-cat {
+    -fx-font-size: 11px;
+    -fx-text-fill: -t-muted;
+}
+.proj-stack-mini {
+    -fx-background-color: #efe5d3;
+    -fx-text-fill: -t-ink;
+    -fx-background-radius: 6;
+    -fx-padding: 2 7 2 7;
+    -fx-font-size: 11px;
+}
+.proj-chip-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: #93321f;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 0 3 0 3;
+    -fx-cursor: hand;
+}
+.proj-chip-remove:hover {
+    -fx-background-color: rgba(147, 50, 31, 0.14);
+    -fx-background-radius: 999;
+}
+
+.proj-btn-sm {
+    -fx-padding: 5 11 5 11;
+    -fx-font-size: 12px;
+}
+
+.proj-meta-grid {
+    -fx-background-color: rgba(255, 255, 255, 0.62);
+    -fx-background-radius: 10;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 10;
+    -fx-padding: 14 16 14 16;
+}
+.proj-description {
+    -fx-font-size: 14px;
+    -fx-text-fill: -t-ink;
+}
