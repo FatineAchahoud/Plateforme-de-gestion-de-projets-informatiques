@@ -1,5 +1,6 @@
 package com.team.desktop.auth;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,7 +16,10 @@ import com.team.desktop.ui.TesseraTransition;
 import com.team.desktop.diagrameditor.DiagramEditorView;
 
 import javafx.animation.FadeTransition;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -37,6 +41,9 @@ public class AuthApplication extends Application {
     private final StackPane root = new StackPane();
     private StackPane content;
     private GatewayApi api;
+    private UserMenu userMenu;
+    private Session currentSession;
+    private final Timeline expirationTimer = new Timeline();
     private final Map<String, Button> navButtons = new LinkedHashMap<>();
     private final Map<String, Node> views = new HashMap<>();
     private List<AppModule> modules;
@@ -53,6 +60,8 @@ public class AuthApplication extends Application {
 
         Scene scene = new Scene(root, 1240, 780);
         scene.getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
+
+        scene.getStylesheets().add(getClass().getResource("profile.css").toExternalForm());
 
         Image icon = Assets.image("icon-mark.png", 256);
         if (icon != null) {
@@ -78,7 +87,23 @@ public class AuthApplication extends Application {
 
     private void showWorkspace(Session session) {
         content = new StackPane();
-        api = new GatewayApi(gatewayUrl, session);
+        currentSession = session;
+        api = new GatewayApi(gatewayUrl, session, () -> Platform.runLater(() -> expireSession(session)));
+        Instant expiration = session.expiresAt();
+        if (expiration != null) {
+            if (!Instant.now().isBefore(expiration)) {
+                expireSession(session);
+                return;
+            }
+            expirationTimer.getKeyFrames().setAll(new KeyFrame(Duration.seconds(1), event -> {
+                if (!Instant.now().isBefore(expiration)) {
+                    expireSession(session);
+                }
+            }));
+            expirationTimer.setCycleCount(Timeline.INDEFINITE);
+            expirationTimer.play();
+        }
+
         GithubPage githubView = new GithubPage(api, api, url -> getHostServices().showDocument(url));
         DashboardPage dashboardView = new DashboardPage(api, api, api);
 
@@ -148,19 +173,28 @@ public class AuthApplication extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        Label name = new Label(session.user().firstName() + " " + session.user().lastName());
-        name.getStyleClass().add("muted");
+        userMenu = new UserMenu(session.user(), () -> navigate("profile"),
+                () -> navigate("password"), () -> logout(false));
 
-        Button logout = new Button("Se déconnecter");
-        logout.getStyleClass().add("secondary");
-        logout.setOnAction(event -> logout());
-
-        HBox bar = new HBox(12, spacer, name, logout);
+        HBox bar = new HBox(12, spacer, userMenu);
         bar.getStyleClass().add("topbar");
         return bar;
     }
 
-    private void logout() {
+    private void expireSession(Session session) {
+        if (currentSession == session) {
+            logout(true);
+        }
+    }
+
+    private void logout(boolean expired) {
+        expirationTimer.stop();
+        expirationTimer.getKeyFrames().clear();
+        if (userMenu != null) {
+            userMenu.hide();
+            userMenu = null;
+        }
+        currentSession = null;
         api.close();
         api = null;
         views.clear();
@@ -168,6 +202,9 @@ public class AuthApplication extends Application {
         modules = List.of();
         content = null;
         AuthView auth = new AuthView(gatewayUrl, this::showWorkspace);
+        if (expired) {
+            auth.showSessionExpired();
+        }
         root.getChildren().setAll(auth);
         auth.focusEmail();
     }
@@ -187,19 +224,27 @@ public class AuthApplication extends Application {
     }
 
     private Node showView(String id) {
-        Node view = views.computeIfAbsent(id, key -> key.equals("home")
-                ? new HomeView(modules, this::navigate)
-                : modules.stream()
-                        .filter(module -> module.id().equals(key) && module.available())
-                        .findFirst()
-                        .map(module -> module.view().get())
-                        .orElse(null));
+        Node view;
+        if (id.equals("profile") || id.equals("password")) {
+            view = new ProfileView(new ProfileApi(api), userMenu::setUser,
+                    () -> navigate("profile"), () -> navigate("password"), id.equals("password"));
+        } else {
+            view = views.computeIfAbsent(id, key -> key.equals("home")
+                    ? new HomeView(modules, this::navigate)
+                    : modules.stream()
+                            .filter(module -> module.id().equals(key) && module.available())
+                            .findFirst()
+                            .map(module -> module.view().get())
+                            .orElse(null));
+        }
         if (view == null) {
             return null;
         }
         content.getChildren().setAll(view);
         navButtons.values().forEach(button -> button.getStyleClass().remove("active"));
-        navButtons.get(id).getStyleClass().add("active");
+        if (navButtons.containsKey(id)) {
+            navButtons.get(id).getStyleClass().add("active");
+        }
         return view;
     }
 }

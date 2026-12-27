@@ -17,6 +17,7 @@ public final class GatewayApi extends IntegrationApi {
 
     private final String gatewayUrl;
     private final Session session;
+    private final Runnable onSessionExpired;
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(5))
             .build();
@@ -24,7 +25,12 @@ public final class GatewayApi extends IntegrationApi {
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     public GatewayApi(String gatewayUrl, Session session) {
+        this(gatewayUrl, session, null);
+    }
+
+    public GatewayApi(String gatewayUrl, Session session, Runnable onSessionExpired) {
         super(gatewayUrl, null);
+        this.onSessionExpired = onSessionExpired;
         this.gatewayUrl = gatewayUrl;
         this.session = session;
     }
@@ -72,7 +78,12 @@ public final class GatewayApi extends IntegrationApi {
 
             HttpResponse<String> response = client.send(request.build(), HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() >= 400) {
-                throw new ApiException(response.statusCode(), errorMessage(response));
+                String message = errorMessage(response);
+                if (session != null && response.statusCode() == 401 && "Invalid or expired token".equals(message)
+                        && onSessionExpired != null) {
+                    onSessionExpired.run();
+                }
+                throw new ApiException(response.statusCode(), message);
             }
 
             if (type == Void.class || response.body().isBlank()) {

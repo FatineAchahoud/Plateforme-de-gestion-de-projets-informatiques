@@ -173,6 +173,10 @@ public class AuthView extends HBox {
         return input;
     }
 
+    public void showSessionExpired() {
+        error.setText("Votre session a expiré. Veuillez vous reconnecter.");
+    }
+
     public void focusEmail() {
         email.requestFocus();
     }
