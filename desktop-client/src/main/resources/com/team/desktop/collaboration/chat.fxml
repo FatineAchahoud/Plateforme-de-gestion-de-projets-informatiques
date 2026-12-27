@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<fx:root type="VBox" xmlns:fx="http://javafx.com/fxml/1" spacing="12" styleClass="chat-page">
+    <HBox alignment="CENTER_LEFT" spacing="12">
+        <VBox spacing="2" HBox.hgrow="ALWAYS">
+            <Label text="Collaboration" styleClass="page-title"/>
+            <Label text="Canaux de projet et messagerie d’équipe" styleClass="page-subtitle"/>
+        </VBox>
+        <VBox fx:id="accountBox" alignment="CENTER_RIGHT" spacing="4">
+            <Label fx:id="liveStatus" styleClass="chat-account"/>
+            <Label fx:id="account" styleClass="chat-account"/>
+            <HBox alignment="CENTER_RIGHT" spacing="5">
+                <Button fx:id="notifications" text="Notifications" onAction="#notifications" styleClass="secondary"/>
+                <Button text="Déconnexion" onAction="#logout" styleClass="secondary"/>
+            </HBox>
+        </VBox>
+    </HBox>
+    <Region styleClass="frieze" minHeight="5" prefHeight="5" maxHeight="5"/>
+    <StackPane VBox.vgrow="ALWAYS">
+        <VBox fx:id="signIn" alignment="CENTER" spacing="14">
+            <VBox spacing="12" maxWidth="380" maxHeight="-Infinity" styleClass="card,chat-login">
+                <Label text="Connexion au chat" styleClass="card-title"/>
+                <Label text="Utilisez votre compte Tesserae." styleClass="muted"/>
+                <Label text="Adresse e-mail"/>
+                <TextField fx:id="email" promptText="Adresse e-mail"/>
+                <Label text="Mot de passe"/>
+                <PasswordField fx:id="password" onAction="#login"/>
+                <Label fx:id="loginNotice" wrapText="true" styleClass="chat-notice"/>
+                <Button fx:id="loginButton" text="Se connecter" styleClass="primary" onAction="#login" maxWidth="Infinity"/>
+            </VBox>
+        </VBox>
+        <HBox fx:id="workspace" spacing="12">
+            <VBox spacing="10" prefWidth="235" minWidth="208" maxWidth="245" styleClass="chat-side">
+                <Label text="Conversations" styleClass="card-title"/>
+                <ComboBox fx:id="scope" maxWidth="Infinity" accessibleText="Type de conversation"/>
+                <ComboBox fx:id="projects" promptText="Choisir un projet" maxWidth="Infinity" accessibleText="Projet actif"/>
+                <TextField fx:id="search" promptText="Rechercher…" accessibleText="Rechercher une conversation"/>
+                <ListView fx:id="rooms" VBox.vgrow="ALWAYS" styleClass="chat-rooms"/>
+                <Button fx:id="generalButton" text="Ouvrir le général" onAction="#general" maxWidth="Infinity" styleClass="secondary"/>
+                <Button fx:id="newButton" text="Créer" onAction="#create" maxWidth="Infinity" styleClass="primary"/>
+                <Button text="Actualiser" onAction="#refresh" maxWidth="Infinity" styleClass="secondary"/>
+            </VBox>
+            <VBox fx:id="thread" HBox.hgrow="ALWAYS" minWidth="0" spacing="8" styleClass="chat-thread">
+                <HBox alignment="CENTER_LEFT" spacing="6">
+                    <VBox HBox.hgrow="ALWAYS" minWidth="0">
+                        <Label fx:id="kind" styleClass="chat-kicker"/>
+                        <Label fx:id="roomTitle" styleClass="card-title" text="Messagerie"/>
+                    </VBox>
+                    <Button fx:id="memberButton" text="Participants" onAction="#members" styleClass="secondary"/>
+                </HBox>
+                <Separator/>
+                <VBox fx:id="messageHost" VBox.vgrow="ALWAYS"/>
+            </VBox>
+        </HBox>
+    </StackPane>
+    <Label fx:id="notice" wrapText="true" styleClass="chat-notice"/>
+</fx:root>

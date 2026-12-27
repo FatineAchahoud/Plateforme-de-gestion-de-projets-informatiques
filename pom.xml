@@ -20,14 +20,17 @@
     <modules>
         <!-- modules here to unlock ila tcreea folder  -->
         <!-- <module>common</module> -->
-        <!-- <module>gateway</module> -->
+        <module>gateway</module>
         <!-- <module>desktop-client</module> -->
+        <module>collaboration-service</module>
         <module>auth-service</module>
         <module>project-service</module>
         <module>task-service</module>
         <module>diagram-service</module>
-        <module>diagram-editor</module>
         <module>integration-service</module>
+        <module>issue-service</module>
+        <module>dashboard-service</module>
+        <module>desktop-client</module>
     </modules>
 
     <properties>

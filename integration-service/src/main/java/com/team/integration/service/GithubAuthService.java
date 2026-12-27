@@ -17,6 +17,7 @@ import com.team.integration.dto.GithubUserResponse;
 import com.team.integration.entity.GithubAccount;
 import org.springframework.http.HttpStatus;
 import com.team.integration.exception.IntegrationException;
+import com.team.integration.dto.GithubStatusResponse;
 
 @Service
 public class GithubAuthService {
@@ -29,6 +30,7 @@ public class GithubAuthService {
     private final TokenEncryptor tokenEncryptor;
     private final GithubAccountRepository githubAccountRepository;
     private final Map<Long, PendingDeviceFlow> pendingFlows = new ConcurrentHashMap<>();
+    private final Map<Long, Object> tokenLocks = new ConcurrentHashMap<>();   /* un verrou par utilisateur */
 
     public GithubAuthService(GithubOAuthClient githubOAuthClient,
                              GithubApiClient githubApiClient,
@@ -124,6 +126,14 @@ public class GithubAuthService {
 
     /* Renvoie un access_token utilisable pour cet utilisateur, en le renouvelant s'il a expiré */
     public String getValidAccessToken(Long userId) {
+        /* Un refresh_token ne sert qu'une fois : si plusieurs requêtes arrivent ensemble, la première
+           renouvelle, les autres attendent puis relisent en base le jeton tout neuf */
+        synchronized (tokenLocks.computeIfAbsent(userId, id -> new Object())) {
+            return readOrRefreshAccessToken(userId);
+        }
+    }
+
+    private String readOrRefreshAccessToken(Long userId) {
         GithubAccount account = githubAccountRepository.findByUserId(userId)
                 .orElseThrow(() -> new IntegrationException(HttpStatus.NOT_FOUND,
                         "Aucun compte GitHub connecté pour cet utilisateur"));
@@ -160,4 +170,23 @@ public class GithubAuthService {
         String accessToken = getValidAccessToken(userId);
         return githubApiClient.getAuthenticatedUser(accessToken);
     }
+
+
+    /* Statut de connexion GitHub, lu en base (aucun appel à GitHub) */
+    public GithubStatusResponse getStatus(Long userId) {
+        return githubAccountRepository.findByUserId(userId)
+                .map(account -> new GithubStatusResponse(
+                        account.getRefreshTokenExpiresAt() != null
+                                && Instant.now().isBefore(account.getRefreshTokenExpiresAt()),
+                        account.getGithubLogin(),
+                        account.getRefreshTokenExpiresAt()))
+                .orElse(new GithubStatusResponse(false, null, null));
+    }
+
+    /* Déconnexion : on supprime le compte et ses jetons chiffrés, et un éventuel flux en cours */
+    public void disconnect(Long userId) {
+        githubAccountRepository.findByUserId(userId).ifPresent(githubAccountRepository::delete);
+        pendingFlows.remove(userId);
+    }
+
 }

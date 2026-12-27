@@ -1,0 +1,157 @@
+/* ===== Tableau de bord et problèmes (Hafsa) =====
+   Utilise les couleurs définies dans tesserae.css (-t-terracotta, -t-aegean...). */
+
+/* ---------- Onglets ---------- */
+.dashboard-tabs > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-padding: 6 18 6 18;
+    -fx-border-color: transparent transparent transparent transparent;
+}
+.dashboard-tabs > .tab-header-area > .headers-region > .tab:selected {
+    -fx-border-color: transparent transparent -t-terracotta transparent;
+    -fx-border-width: 0 0 3 0;
+}
+.dashboard-tabs > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 17px;
+    -fx-text-fill: -t-ink;
+}
+.dashboard-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -t-grout transparent;
+}
+.dashboard-tabs > .tab-content-area {
+    -fx-padding: 18 0 0 0;
+    -fx-background-color: transparent;
+}
+
+/* ---------- Table des problèmes ---------- */
+.issue-table {
+    -fx-background-color: -t-card;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+}
+.issue-table .column-header-background {
+    -fx-background-color: rgba(192, 138, 46, 0.12);
+}
+.issue-table .table-row-cell:selected {
+    -fx-background-color: rgba(169, 83, 47, 0.18);
+}
+.issue-table .table-row-cell:selected .text {
+    -fx-fill: -t-ink;
+}
+
+/* ---------- Pastilles de statut et de priorité ---------- */
+.badge.issue-status-OPEN        { -fx-background-color: #e3ecf3; -fx-text-fill: -t-aegean; }
+.badge.issue-status-IN_PROGRESS { -fx-background-color: #f6ead2; -fx-text-fill: #8a5d14; }
+.badge.issue-status-RESOLVED    { -fx-background-color: #e5ecd6; -fx-text-fill: -t-olive; }
+.badge.issue-status-CLOSED      { -fx-background-color: #eee4d4; -fx-text-fill: -t-muted; }
+.badge.issue-priority-LOW       { -fx-background-color: #eee4d4; -fx-text-fill: -t-muted; }
+.badge.issue-priority-MEDIUM    { -fx-background-color: #e3ecf3; -fx-text-fill: -t-aegean; }
+.badge.issue-priority-HIGH      { -fx-background-color: #f6ead2; -fx-text-fill: #8a5d14; }
+.badge.issue-priority-CRITICAL  { -fx-background-color: #f3d9cf; -fx-text-fill: #93321f; }
+
+/* ---------- Statistiques : cartes de chiffres ---------- */
+.stat-card {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 12;
+    -fx-border-width: 1 1 1 5;
+    -fx-padding: 14 18 14 16;
+    -fx-min-width: 150;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.08), 12, 0, 0, 3);
+}
+.stat-card.stat-done     { -fx-border-color: -t-grout -t-grout -t-grout -t-olive; }
+.stat-card.stat-progress { -fx-border-color: -t-grout -t-grout -t-grout -t-ochre; }
+.stat-card.stat-late     { -fx-border-color: -t-grout -t-grout -t-grout #93321f; }
+.stat-card.stat-issues   { -fx-border-color: -t-grout -t-grout -t-grout -t-aegean; }
+.stat-value {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 30px;
+    -fx-text-fill: -t-ink;
+}
+.stat-label {
+    -fx-font-size: 13px;
+    -fx-text-fill: -t-muted;
+}
+
+/* ---------- Barre de progression ---------- */
+.project-progress {
+    -fx-accent: -t-terracotta;
+    -fx-pref-height: 18;
+}
+.project-progress > .track {
+    -fx-background-color: #eadfcb;
+    -fx-background-radius: 9;
+}
+.project-progress > .bar {
+    -fx-background-radius: 9;
+    -fx-background-insets: 0;
+}
+.progress-value {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 20px;
+    -fx-text-fill: -t-ink;
+}
+.my-tasks {
+    -fx-font-size: 14px;
+    -fx-text-fill: -t-aegean;
+}
+
+/* ---------- Graphiques ---------- */
+.chart-card {
+    -fx-background-color: -t-card;
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 12;
+    -fx-padding: 14;
+}
+.chart-title {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 17px;
+    -fx-text-fill: -t-ink;
+}
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+/* Couleurs des séries, dans la palette Tesserae */
+.default-color0.chart-bar, .default-color0.chart-pie { -fx-bar-fill: -t-olive;      -fx-pie-color: -t-olive; }
+.default-color1.chart-bar, .default-color1.chart-pie { -fx-bar-fill: -t-ochre;      -fx-pie-color: -t-ochre; }
+.default-color2.chart-bar, .default-color2.chart-pie { -fx-bar-fill: -t-aegean;     -fx-pie-color: -t-aegean; }
+.default-color3.chart-bar, .default-color3.chart-pie { -fx-bar-fill: -t-terracotta; -fx-pie-color: -t-terracotta; }
+.default-color4.chart-pie { -fx-pie-color: #8c7b66; }
+.default-color0.chart-legend-item-symbol { -fx-background-color: -t-olive; }
+.default-color1.chart-legend-item-symbol { -fx-background-color: -t-ochre; }
+.default-color2.chart-legend-item-symbol { -fx-background-color: -t-aegean; }
+.default-color3.chart-legend-item-symbol { -fx-background-color: -t-terracotta; }
+
+/* ---------- Messages d'état ---------- */
+.notice {
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-font-size: 13px;
+}
+.notice-warning {
+    -fx-background-color: #f6ead2;
+    -fx-text-fill: #6e4a10;
+}
+.notice-demo {
+    -fx-background-color: #f3d9cf;
+    -fx-text-fill: #93321f;
+    -fx-font-weight: bold;
+}
+.badge.demo-badge {
+    -fx-background-color: #93321f;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+.empty-state {
+    -fx-background-color: rgba(255, 251, 243, 0.6);
+    -fx-background-radius: 12;
+    -fx-border-color: -t-grout;
+    -fx-border-style: dashed;
+    -fx-border-radius: 12;
+    -fx-padding: 22;
+}
