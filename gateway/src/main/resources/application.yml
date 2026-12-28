@@ -15,6 +15,11 @@ spring:
               predicates:
                 - Path=/api/auth/**,/api/users/**
 
+            - id: diagram-service
+              uri: ${DIAGRAM_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/diagrams/**,/api/projects/{projectId}/diagrams
+
             - id: project-service
               uri: ${PROJECT_SERVICE_URL:http://localhost:8082}
               predicates:
@@ -30,15 +35,15 @@ spring:
               predicates:
                 - Path=/api/issues/**
 
-            - id: diagram-service
-              uri: ${DIAGRAM_SERVICE_URL:http://localhost:8086}
-              predicates:
-                - Path=/api/diagrams/**
-
             - id: collaboration-service
               uri: ${COLLABORATION_SERVICE_URL:http://localhost:8087}
               predicates:
                 - Path=/api/collaboration/**
+
+            - id: collaboration-websocket
+              uri: ${COLLABORATION_WS_URL:ws://localhost:8087}
+              predicates:
+                - Path=/ws/collaboration
 
             - id: integration-service
               uri: ${INTEGRATION_SERVICE_URL:http://localhost:8088}

@@ -73,6 +73,11 @@ final class ParticipantDialog {
         dialog.show();
         refresh();
     }
+    void close() {
+        changed = false;
+        dialog.setOnCloseRequest(null);
+        dialog.close();
+    }
     private boolean manager() {
         return room.type() == Type.GROUP && login.user().id().equals(room.groupManagerUserId())
                 || project != null && project.admin() && !"general".equals(room.channelKey());
@@ -122,7 +127,7 @@ final class ParticipantDialog {
         var confirm = new Alert(Alert.AlertType.CONFIRMATION);
         ChatDialogs.style(confirm, dialog.getDialogPane().getScene().getWindow());
         confirm.setHeaderText(handover ? "Confier la gestion à " + selected + " ?" : "Retirer " + selected + " ?");
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK || !dialog.isShowing()) return;
         mutate(() -> {
             if (handover) return api.transfer(login, room.id(), selected.userId());
             api.remove(login, room.id(), selected.userId());

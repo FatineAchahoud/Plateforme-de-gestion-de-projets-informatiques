@@ -1,0 +1,110 @@
+# Toute la partie serveur de Tesserae (l'application JavaFX se lance à côté, avec Launcher)
+#   1. copier .env.example en .env et le remplir
+#   2. docker compose up -d --build
+#   Voir l'état : docker compose ps        Lire un service : docker compose logs auth-service
+#   Arrêter : docker compose down          (ajouter -v efface AUSSI toutes les données)
+name: tesserae
+
+x-service: &service
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-env: &env
+  DB_USER: postgres
+  DB_PASSWORD: ${DB_PASSWORD:?à remplir dans .env}
+  JWT_SECRET: ${JWT_SECRET:?à remplir dans .env}
+  AUTH_SERVICE_URL: http://auth-service:8081
+  PROJECT_SERVICE_URL: http://project-service:8082
+  TASK_SERVICE_URL: http://task-service:8083
+  DASHBOARD_SERVICE_URL: http://dashboard-service:8084
+  ISSUE_SERVICE_URL: http://issue-service:8085
+  DIAGRAM_SERVICE_URL: http://diagram-service:8086
+  COLLABORATION_SERVICE_URL: http://collaboration-service:8087
+  COLLABORATION_WS_URL: ws://collaboration-service:8087
+  INTEGRATION_SERVICE_URL: http://integration-service:8088
+  JAVA_TOOL_OPTIONS: -Xmx384m
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?à remplir dans .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./collaboration-service/src/main/resources/db:/collaboration-schema:ro
+    # 5433 sur le PC, pour ne pas gêner un PostgreSQL déjà installé sur 5432
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      # -h 127.0.0.1 : ne répond qu'une fois init.sql terminé
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  # Seule la gateway est ouverte sur le PC : l'application JavaFX passe toujours par elle.
+  gateway:
+    build: { context: ., dockerfile: gateway/Dockerfile }
+    environment: *env
+    ports: ["127.0.0.1:8080:8080"]
+
+  auth-service:
+    <<: *service
+    build: { context: ., dockerfile: auth-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/auth_db
+
+  project-service:
+    <<: *service
+    build: { context: ., dockerfile: project-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/project_db
+
+  task-service:
+    <<: *service
+    build: { context: ., dockerfile: task-service/Dockerfile }
+    environment:
+      <<: *env
+      # son application.yml n'a pas de DB_URL : on passe par le nom que Spring connaît
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/task_db
+
+  dashboard-service:
+    build: { context: ., dockerfile: dashboard-service/Dockerfile }
+    environment: *env
+
+  issue-service:
+    <<: *service
+    build: { context: ., dockerfile: issue-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/issue_db
+
+  diagram-service:
+    <<: *service
+    build: { context: ., dockerfile: diagram-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/diagram_db
+
+  collaboration-service:
+    <<: *service
+    build: { context: ., dockerfile: collaboration-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/collaboration_db
+      DB_USERNAME: collaboration_app
+
+  integration-service:
+    <<: *service
+    build: { context: ., dockerfile: integration-service/Dockerfile }
+    environment:
+      <<: *env
+      DB_URL: jdbc:postgresql://postgres:5432/integration_db
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?à remplir dans .env}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?à remplir dans .env}
+
+volumes:
+  postgres-data:

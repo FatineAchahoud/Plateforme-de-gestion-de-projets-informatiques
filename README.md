@@ -1,5 +1,39 @@
 # Plateforme-de-gestion-de-projets-informatiques
 
+## Démarrer le projet avec Docker
+
+Une seule commande lance PostgreSQL et les 9 services. Les bases sont créées automatiquement au premier démarrage.
+
+Guide pas à pas pour l'équipe (en anglais) : [DOCKER.md](DOCKER.md).
+
+1. Ouvrir Docker Desktop.
+2. Copier `.env.example` en `.env`, à la racine, et remplir les valeurs. Le `.env` ne doit jamais être envoyé sur Git.
+3. Arrêter les services lancés dans l'IDE (mêmes ports), puis :
+
+```cmd
+docker compose up -d --build
+```
+
+4. Attendre environ 30 secondes, puis lancer l'application JavaFX avec `Launcher` (module `desktop-client`).
+
+Commandes utiles :
+
+```cmd
+docker compose ps
+docker compose logs -f auth-service
+docker compose down
+```
+
+`docker compose down` garde les données ; `docker compose down -v` les supprime définitivement.
+
+Le PostgreSQL de Docker est accessible sur le port **5433** du PC, pour ne pas gêner un PostgreSQL déjà installé sur 5432.
+
+Pour générer `JWT_SECRET` et `TOKEN_ENCRYPTION_KEY` (une valeur différente pour chacun), dans PowerShell :
+
+```powershell
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
+```
+
 ## 1. Présentation du projet
 
 Plateforme collaborative de gestion de projets informatiques : équipes, tâches, communication, tableaux de bord, diagrammes techniques et intégration GitHub.
@@ -100,7 +134,7 @@ L'application est organisée autour de plusieurs microservices, chacun responsab
 
 **Technologies :** JavaFX, bibliothèque graphique JavaFX.
 
-### 2.7. Microservice Intégration GitHub et Génération Automatique (Ali)
+### 2.7. Microservice Intégration GitHub (Ali)
 
 **Responsabilités :**
 
@@ -109,8 +143,6 @@ L'application est organisée autour de plusieurs microservices, chacun responsab
 - Intégration avec l'API GitHub.
 
 - Importation et exportation des données.
-
-- Génération automatique de diagrammes à partir de bases de données PostgreSQL.
 
 **Technologies :** Java, Spring Boot, GitHub REST API, PostgreSQL.
 

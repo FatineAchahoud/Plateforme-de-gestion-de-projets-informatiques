@@ -1,0 +1,9 @@
+# Ce que Docker n'a pas à copier (et surtout pas les secrets)
+.git
+.idea
+.claude
+.env
+.env.*
+**/target
+desktop-client
+docs

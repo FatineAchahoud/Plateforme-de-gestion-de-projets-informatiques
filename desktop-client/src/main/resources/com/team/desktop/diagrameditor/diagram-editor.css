@@ -9,6 +9,137 @@
     -fx-font-weight: bold;
 }
 
+.diagram-palette .diagram-palette-section {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #7a6a58;
+    -fx-padding: 10 0 2 0;
+}
+
+.diagram-toolbar {
+    -fx-padding: 10 16 8 16;
+    -fx-background-color: rgba(255, 251, 243, 0.92);
+    -fx-border-color: transparent transparent #d9cbb5 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.diagram-toolbar .button {
+    -fx-padding: 6 14 6 14;
+    -fx-font-size: 13px;
+}
+
+.diagram-toolbar .diagram-tool-button {
+    -fx-padding: 4 10 4 10;
+    -fx-font-size: 15px;
+    -fx-min-width: 34;
+}
+
+.diagram-name-field {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 17px;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.diagram-name-field:focused {
+    -fx-background-color: white;
+    -fx-border-color: #a9532f;
+}
+
+.diagram-kind-label {
+    -fx-text-fill: #7a6a58;
+    -fx-font-style: italic;
+    -fx-font-size: 13px;
+}
+
+.diagram-zoom {
+    -fx-min-width: 52;
+    -fx-alignment: center;
+    -fx-text-fill: #241d16;
+    -fx-font-size: 13px;
+    -fx-cursor: hand;
+}
+
+.diagram-status {
+    -fx-background-radius: 999;
+    -fx-padding: 3 11 3 11;
+    -fx-font-size: 12px;
+}
+
+.diagram-status.draft {
+    -fx-background-color: #eee4d4;
+    -fx-text-fill: #5b4f42;
+}
+
+.diagram-status.pending {
+    -fx-background-color: #f4e5c4;
+    -fx-text-fill: #8a5d12;
+}
+
+.diagram-status.approved {
+    -fx-background-color: #e5ecd6;
+    -fx-text-fill: #5f6f36;
+}
+
+.diagram-status.rejected {
+    -fx-background-color: #f8ebe6;
+    -fx-text-fill: #93321f;
+}
+
+.diagram-banner {
+    -fx-background-radius: 8;
+    -fx-padding: 6 12 6 12;
+    -fx-font-size: 13px;
+    -fx-text-fill: #241d16;
+}
+
+.diagram-banner.pending {
+    -fx-background-color: rgba(192, 138, 46, 0.16);
+}
+
+.diagram-banner.approved {
+    -fx-background-color: rgba(95, 111, 54, 0.14);
+}
+
+.diagram-banner.rejected {
+    -fx-background-color: rgba(147, 50, 31, 0.10);
+    -fx-text-fill: #93321f;
+}
+
+.diagram-message {
+    -fx-text-fill: #7a6a58;
+    -fx-font-size: 13px;
+}
+
+.diagram-message.error {
+    -fx-text-fill: #93321f;
+}
+
+.diagram-row {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #e2d6c3;
+    -fx-border-radius: 10;
+    -fx-padding: 12 14 12 16;
+    -fx-cursor: hand;
+}
+
+.diagram-row:hover {
+    -fx-border-color: #c08a2e;
+    -fx-background-color: #fffcf6;
+}
+
+.diagram-row-name {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 16px;
+    -fx-text-fill: #241d16;
+}
+
+.diagram-row-meta {
+    -fx-font-size: 12px;
+    -fx-text-fill: #7a6a58;
+}
+
 .diagram-editor .scroll-bar {
     -fx-background-color: transparent;
     -fx-padding: 2;
@@ -47,4 +178,16 @@
 
 .diagram-editor .scroll-pane > .corner {
     -fx-background-color: transparent;
+}
+
+.diagram-text-editor .scroll-pane {
+    -fx-hbar-policy: never;
+    -fx-vbar-policy: never;
+    -fx-background-color: transparent;
+}
+
+.diagram-text-editor .scroll-pane .viewport,
+.diagram-text-editor .content {
+    -fx-background-color: transparent;
+    -fx-padding: 1 2;
 }

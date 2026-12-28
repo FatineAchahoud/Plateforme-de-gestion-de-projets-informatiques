@@ -2,12 +2,18 @@ package com.team.desktop.diagrameditor.model;
 
 import java.util.UUID;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 public class DiagramLink {
 
     private String id;
     private LinkType type;
     private String sourceId;
     private String targetId;
+    private String name = "";
+    private String sourceLabel = "";
+    private String targetLabel = "";
+    private double y;
 
     public DiagramLink() {
     }
@@ -31,6 +37,19 @@ public class DiagramLink {
     public String getTargetId() { return targetId; }
     public void setTargetId(String targetId) { this.targetId = targetId; }
 
+    public String getName() { return name; }
+    public void setName(String name) { this.name = name == null ? "" : name; }
+
+    public String getSourceLabel() { return sourceLabel; }
+    public void setSourceLabel(String sourceLabel) { this.sourceLabel = sourceLabel == null ? "" : sourceLabel; }
+
+    public String getTargetLabel() { return targetLabel; }
+    public void setTargetLabel(String targetLabel) { this.targetLabel = targetLabel == null ? "" : targetLabel; }
+
+    public double getY() { return y; }
+    public void setY(double y) { this.y = y; }
+
+    @JsonIgnore
     public boolean isReflexive() {
         return sourceId != null && sourceId.equals(targetId);
     }

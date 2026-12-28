@@ -1,0 +1,78 @@
+package com.team.diagram.security;
+
+import java.nio.charset.StandardCharsets;
+import java.security.Key;
+import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.io.DecodingException;
+import io.jsonwebtoken.security.Keys;
+
+@Component
+public class JwtService {
+
+    private final Key primaryKey;
+    private final Key fallbackKey;
+
+    public JwtService(@Value("${jwt.secret}") String secret) {
+        this.primaryKey = buildPrimaryKey(secret);
+        this.fallbackKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    public Optional<Long> extractUserId(String token) {
+        Claims claims = parse(token, primaryKey);
+        if (claims == null) {
+            claims = parse(token, fallbackKey);
+        }
+        if (claims == null) {
+            return Optional.empty();
+        }
+        for (String name : new String[] {"userId", "id", "uid"}) {
+            Long value = toLong(claims.get(name));
+            if (value != null) {
+                return Optional.of(value);
+            }
+        }
+        return Optional.ofNullable(toLong(claims.getSubject()));
+    }
+
+    private Claims parse(String token, Key key) {
+        try {
+            return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody();
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private Key buildPrimaryKey(String secret) {
+        try {
+            byte[] keyBytes = Decoders.BASE64.decode(secret);
+            if (keyBytes.length >= 32) {
+                return Keys.hmacShaKeyFor(keyBytes);
+            }
+        } catch (DecodingException | IllegalArgumentException ignored) {
+            return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        }
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private Long toLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value instanceof String text && !text.isBlank()) {
+            try {
+                return Long.parseLong(text.trim());
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+}

@@ -1,5 +1,7 @@
 package com.team.desktop.collaboration;
 
+import com.team.desktop.auth.Session;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -9,6 +11,9 @@ final class ChatModels {
 
     record User(String id, String email) {}
     record Login(String token, User user) {
+        Login(Session session) {
+            this(session.token(), new User(session.user().id().toString(), session.user().email()));
+        }
         @Override public String toString() { return "Session Collaboration"; }
     }
     enum Type { PROJECT, GROUP, DIRECT }

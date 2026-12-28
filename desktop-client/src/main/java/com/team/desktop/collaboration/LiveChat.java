@@ -24,8 +24,7 @@ final class LiveChat {
     private final HttpClient http = HttpClient.newHttpClient();
     private final ObjectMapper json = new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     private final PauseTransition retry = new PauseTransition();
-    private final URI url = URI.create(System.getenv().getOrDefault("COLLABORATION_SERVICE_URL","http://localhost:8087")
-            .replaceFirst("^http","ws").replaceAll("/+$","") + "/ws/collaboration");
+    private final URI url = URI.create(ChatApi.GATEWAY_URL.replaceFirst("^http", "ws") + "/ws/collaboration");
     private Login login;
     private UUID room;
     private WebSocket socket;
