@@ -4,10 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,6 +101,59 @@ class GithubAuthServiceTest {
         assertThat(saved.getValue().getGithubLogin()).isEqualTo("aliiiimc");
         assertThat(saved.getValue().getAccessTokenEncrypted()).isEqualTo("chiffré:ghu_access");
         assertThat(saved.getValue().getRefreshTokenEncrypted()).isEqualTo("chiffré:ghr_refresh");
+    }
+
+    /* L'écran charge issues, commits et branches en même temps : un seul renouvellement doit partir chez GitHub */
+    @Test
+    void simultaneousRequestsRefreshTheTokenOnlyOnce() throws Exception {
+        AtomicReference<GithubAccount> database = new AtomicReference<>(
+                account("old_access", "old_refresh", Instant.now().minusSeconds(10)));
+        when(repository.findByUserId(1L)).thenAnswer(call -> Optional.of(copy(database.get())));
+        when(repository.save(any())).thenAnswer(call -> {
+            database.set(copy(call.getArgument(0)));
+            return call.getArgument(0);
+        });
+        when(tokenEncryptor.encrypt(any())).thenAnswer(call -> call.getArgument(0));
+        when(tokenEncryptor.decrypt(any())).thenAnswer(call -> call.getArgument(0));
+        when(oauthClient.refreshAccessToken(any())).thenAnswer(call -> {
+            Thread.sleep(200);   /* GitHub met un peu de temps à répondre */
+            return new TokenResponse("new_access", "new_refresh", 28800, 15724800, "bearer", null, null, null);
+        });
+
+        ExecutorService threads = Executors.newFixedThreadPool(3);
+        try {
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<String>> results = new ArrayList<>();
+            for (int i = 0; i < 3; i++) {
+                results.add(threads.submit(() -> {
+                    start.await();
+                    return service.getValidAccessToken(1L);
+                }));
+            }
+            start.countDown();
+            for (Future<String> result : results) {
+                assertThat(result.get(10, TimeUnit.SECONDS)).isEqualTo("new_access");
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+        verify(oauthClient, times(1)).refreshAccessToken("old_refresh");
+    }
+
+    private GithubAccount account(String access, String refresh, Instant accessExpiresAt) {
+        GithubAccount account = new GithubAccount();
+        account.setUserId(1L);
+        account.setAccessTokenEncrypted(access);
+        account.setRefreshTokenEncrypted(refresh);
+        account.setAccessTokenExpiresAt(accessExpiresAt);
+        account.setRefreshTokenExpiresAt(Instant.now().plusSeconds(3600));
+        return account;
+    }
+
+    /* Comme une vraie base : chaque lecture donne un objet différent */
+    private GithubAccount copy(GithubAccount source) {
+        return account(source.getAccessTokenEncrypted(), source.getRefreshTokenEncrypted(),
+                source.getAccessTokenExpiresAt());
     }
 
     private TokenResponse error(String code) {

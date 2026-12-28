@@ -15,6 +15,8 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -24,7 +26,10 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
-/* Carte "Compte GitHub" : statut, connexion par device flow, déconnexion */
+/*
+ * Le compte GitHub : statut, connexion par device flow, déconnexion.
+ * Connecté, il se réduit au petit menu en haut de la page (voir menu()) ; la carte ne sert qu'à se connecter.
+ */
 public class GithubAccountCard extends VBox {
 
     private final IntegrationApi api;
@@ -34,7 +39,7 @@ public class GithubAccountCard extends VBox {
     private final Label badge = new Label();
     private final Label statusLabel = new Label();
     private final Button connectButton = new Button("Connecter GitHub");
-    private final Button disconnectButton = new Button("Se déconnecter");
+    private final MenuButton accountMenu = new MenuButton();
     private final Button openButton = new Button("Ouvrir la page GitHub");
     private final HBox codeTiles = new HBox(6);
     private final VBox codeBox = new VBox();
@@ -60,9 +65,14 @@ public class GithubAccountCard extends VBox {
         statusLabel.getStyleClass().add("status");
         statusLabel.setWrapText(true);
         connectButton.getStyleClass().add("primary");
-        disconnectButton.getStyleClass().add("danger");
         openButton.getStyleClass().add("secondary");
-        HBox actions = new HBox(10, connectButton, disconnectButton);
+        HBox actions = new HBox(10, connectButton);
+
+        MenuItem disconnectItem = new MenuItem("Se déconnecter de GitHub");
+        disconnectItem.setOnAction(event -> confirmDisconnect());
+        accountMenu.getItems().add(disconnectItem);
+        accountMenu.getStyleClass().add("gh-account");
+        accountMenu.setMinWidth(Region.USE_PREF_SIZE);
 
         /* Zone du code : visible seulement pendant la connexion */
         Label step1 = new Label("I · Ton code, déjà copié dans le presse-papiers");
@@ -80,15 +90,20 @@ public class GithubAccountCard extends VBox {
         codeBox.getStyleClass().add("code-box");
 
         getChildren().addAll(header, statusLabel, actions, codeBox);
-        getStyleClass().add("card");
+        getStyleClass().addAll("card", "gh-card");
 
         connectButton.setOnAction(event -> startConnection());
-        disconnectButton.setOnAction(event -> confirmDisconnect());
         openButton.setOnAction(event -> openUrl.accept(verificationUri));
 
         show(connectButton, false);
-        show(disconnectButton, false);
         show(codeBox, false);
+        show(accountMenu, false);
+        show(this, false);   /* rien à l'écran tant que le statut n'est pas connu */
+    }
+
+    /* Le petit menu "aliiiimc" à placer en haut de la page */
+    public Node menu() {
+        return accountMenu;
     }
 
     /* Relit le statut auprès du service */
@@ -104,14 +119,12 @@ public class GithubAccountCard extends VBox {
         show(codeBox, false);
         connectButton.setDisable(false);
         setBadge(status.connected());
-        if (status.connected()) {
-            setInfo("Connecté en tant que " + status.githubLogin());
-            show(connectButton, false);
-            show(disconnectButton, true);
-        } else {
-            setInfo("Aucun compte GitHub connecté.");
+        accountMenu.setText(status.githubLogin());
+        show(accountMenu, status.connected());
+        show(this, !status.connected());
+        if (!status.connected()) {
+            setInfo("Connecte ton compte GitHub pour lier un dépôt à tes projets.");
             show(connectButton, true);
-            show(disconnectButton, false);
         }
     }
 
@@ -241,6 +254,7 @@ public class GithubAccountCard extends VBox {
     }
 
     private void showError(ApiException error) {
+        show(this, true);
         if (!statusLabel.getStyleClass().contains("error")) {
             statusLabel.getStyleClass().add("error");
         }

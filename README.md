@@ -110,9 +110,9 @@ L'application est organisée autour de plusieurs microservices, chacun responsab
 
 - Importation et exportation des données.
 
-- Génération automatique de diagrammes à partir de bases de données MySQL.
+- Génération automatique de diagrammes à partir de bases de données PostgreSQL.
 
-**Technologies :** Java, Spring Boot, GitHub REST API, MySQL.
+**Technologies :** Java, Spring Boot, GitHub REST API, PostgreSQL.
 
 ## 3. Technologies utilisées
 
@@ -122,7 +122,7 @@ L'application est organisée autour de plusieurs microservices, chacun responsab
 | Backend | Java, Spring Boot |
 | Communication entre services | REST API |
 | Communication instantanée | WebSocket |
-| Base de données | MySQL |
+| Base de données | PostgreSQL |
 | Conteneurisation | Docker, Docker Compose |
 | API Gateway | Spring Cloud Gateway |
 | Authentification | Spring Security, JWT |
@@ -143,7 +143,7 @@ L'application suit une architecture distribuée organisée autour des composants
 
 - **WebSocket :** gestion des communications instantanées.
 
-- **Base de données MySQL :** stockage des données de l'application.
+- **Base de données PostgreSQL :** stockage des données de l'application (une base par microservice).
 
 - **Docker Compose :** orchestration et lancement des différents composants dans des conteneurs.
 

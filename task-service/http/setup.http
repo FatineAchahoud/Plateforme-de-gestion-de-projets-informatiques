@@ -1,0 +1,21 @@
+### 1. Créer un projet avec l'utilisateur 1 (attendu 201)
+POST http://localhost:8082/api/projects
+Content-Type: application/json
+X-User-Id: 1
+
+{
+  "name": "Projet de test taches",
+  "description": "Projet pour tester task-service",
+  "status": "PLANNING",
+  "startDate": "2026-12-27",
+  "deadline": "2027-03-31",
+  "techStackIds": []
+}
+
+###2. L'utilisateur 1 est membre (attendu 200)
+GET http://localhost:8082/api/projects/1
+X-User-Id: 1
+
+### 3. L'utilisateur 99 n'est pas membre (attendu 403)
+GET http://localhost:8082/api/projects/1
+X-User-Id: 99

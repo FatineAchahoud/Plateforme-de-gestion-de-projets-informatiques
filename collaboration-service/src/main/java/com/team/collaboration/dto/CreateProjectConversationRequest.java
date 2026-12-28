@@ -18,7 +18,7 @@ public record CreateProjectConversationRequest(
         String channelKey,
 
         @NotBlank(message = "Le titre est obligatoire.")
-        @CodePointLength(
+        @Pattern(regexp = "[^\\x00]*") @CodePointLength(
                 max = 120,
                 message = "Le titre ne doit pas dépasser 120 caractères."
         )

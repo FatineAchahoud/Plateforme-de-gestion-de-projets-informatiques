@@ -1,0 +1,166 @@
+.user-menu {
+    -fx-background-color: transparent;
+    -fx-cursor: hand;
+    -fx-padding: 0;
+    -fx-background-radius: 8;
+}
+.user-menu:hover, .user-menu:focused, .user-menu:showing {
+    -fx-background-color: #f4e5d3;
+}
+.user-menu > .label {
+    -fx-padding: 2 8;
+}
+.user-menu > .arrow-button > .arrow {
+    -fx-shape: "M0 0 L7 7 L14 0 L14 3 L7 10 L0 3 Z";
+    -fx-padding: 5 7;
+    -fx-background-color: #33241c;
+}
+.user-menu:showing > .arrow-button > .arrow {
+    -fx-rotate: 180;
+}
+.menu-name {
+    -fx-font-size: 17px;
+    -fx-text-fill: #241d16;
+}
+.menu-initials, .profile-initials {
+    -fx-font-family: "Cinzel";
+    -fx-alignment: center;
+    -fx-text-fill: #fffaf1;
+    -fx-background-color: #a9532f;
+    -fx-background-radius: 100;
+    -fx-min-width: 40;
+    -fx-min-height: 40;
+    -fx-max-width: 40;
+    -fx-max-height: 40;
+    -fx-font-size: 19px;
+}
+.user-menu .context-menu {
+    -fx-background-color: #fffbf3;
+    -fx-border-color: #c2a07e;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 9;
+    -fx-effect: dropshadow(gaussian, rgba(45,29,14,0.23), 18, 0, 0, 5);
+}
+.account-item {
+    -fx-padding: 12 18;
+    -fx-background-radius: 7;
+    -fx-cursor: hand;
+}
+.account-item:focused {
+    -fx-background-color: #f5d8c3;
+}
+.account-item .label {
+    -fx-padding: 0 4 0 12;
+    -fx-text-fill: #281b14;
+    -fx-font-size: 17px;
+}
+.account-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #5b3924;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+    -fx-stroke-line-join: round;
+}
+.logout-item .label {
+    -fx-text-fill: #932d20;
+}
+.logout-item .account-icon {
+    -fx-stroke: #932d20;
+}
+.profile-content {
+    -fx-padding: 22 36 28 36;
+    -fx-spacing: 20;
+}
+.profile-content:compact {
+    -fx-padding: 10 28;
+    -fx-spacing: 12;
+}
+.profile-content:compact .profile-card {
+    -fx-spacing: 12;
+    -fx-padding: 14 24 10 24;
+}
+.profile-card {
+    -fx-padding: 22 30 16 30;
+    -fx-spacing: 18;
+    -fx-border-color: #cfb396;
+    -fx-effect: null;
+}
+.profile-initials {
+    -fx-font-size: 44px;
+    -fx-min-width: 111;
+    -fx-min-height: 111;
+    -fx-max-width: 111;
+    -fx-max-height: 111;
+    -fx-background-color: linear-gradient(to bottom right, #b95f35, #903b21);
+    -fx-border-color: #edce95;
+    -fx-border-radius: 100;
+    -fx-border-width: 2;
+}
+.profile-name {
+    -fx-font-family: "Cormorant Garamond";
+    -fx-font-size: 37px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #322217;
+}
+.profile-role {
+    -fx-text-fill: white;
+    -fx-font-size: 15px;
+    -fx-background-color: #72733c;
+    -fx-background-radius: 9;
+    -fx-padding: 3 13;
+}
+.profile-email {
+    -fx-graphic-text-gap: 10;
+    -fx-font-size: 17px;
+    -fx-text-fill: #413428;
+}
+.profile-label {
+    -fx-text-fill: #30251d;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+.profile-card .text-field {
+    -fx-font-size: 17px;
+    -fx-padding: 9 14;
+    -fx-border-color: #af9984;
+}
+.profile-card .password-input .text-field {
+    -fx-padding: 9 50 9 14;
+}
+.profile-card .text-field:focused, .profile-card .button:focused {
+    -fx-border-color: #a9532f;
+    -fx-border-radius: 8;
+    -fx-effect: dropshadow(gaussian, rgba(169,83,47,0.35), 7, 0, 0, 0);
+}
+.profile-card .separator .line {
+    -fx-border-color: #dfcbb2 transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+.profile-card .primary, .profile-card .secondary {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-padding: 10 22;
+}
+.profile-card .secondary {
+    -fx-border-color: #995432;
+    -fx-text-fill: #713619;
+}
+.profile-password {
+    -fx-background-color: transparent;
+    -fx-padding: 8 6;
+}
+.profile-password:hover {
+    -fx-background-color: #f6e9d9;
+}
+.profile-password .label {
+    -fx-text-fill: #33251e;
+    -fx-font-size: 17px;
+}
+.profile-message {
+    -fx-text-fill: #456324;
+    -fx-font-size: 15px;
+}
+.profile-error {
+    -fx-text-fill: #962d1d;
+}

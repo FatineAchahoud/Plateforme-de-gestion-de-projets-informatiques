@@ -29,6 +29,9 @@ public class TaskIssueLink {
     @Column(name = "project_id", nullable = false)  /* Géré par project-service */
     private Long projectId;
 
+    @Column(name = "github_repo_id")  /* Le dépôt de l'issue : #3 n'est pas la même issue d'un dépôt à l'autre. Vide sur les anciens liens */
+    private Long githubRepoId;
+
     @Column(name = "issue_number", nullable = false)  /* Le numéro #n de l'issue dans le dépôt lié */
     private Long issueNumber;
 
