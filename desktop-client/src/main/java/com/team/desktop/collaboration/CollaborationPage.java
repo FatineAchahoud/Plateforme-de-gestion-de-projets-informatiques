@@ -1,5 +1,6 @@
 package com.team.desktop.collaboration;
 
+import com.team.desktop.auth.Session;
 import com.team.desktop.github.ApiException;
 import com.team.desktop.github.FxAsync;
 import javafx.fxml.FXML;
@@ -17,7 +18,10 @@ public final class CollaborationPage extends VBox {
     private static final String PROJECTS = "Canaux de projet", GROUPS = "Groupes", DIRECT = "Privés";
     private final ChatApi api = new ChatApi();
     private final List<Conversation> available = new ArrayList<>();
+    private final Runnable onSessionExpired;
     private Login session;
+    private Dialog<ButtonType> creation;
+    private ParticipantDialog participants;
     private int revision;
     private boolean selectingProject;
     private boolean filtering;
@@ -34,17 +38,17 @@ public final class CollaborationPage extends VBox {
     private javafx.stage.Window owner;
     private final javafx.event.EventHandler<javafx.stage.WindowEvent> shutdown = e -> logout();
 
-    @FXML private VBox signIn, accountBox, messageHost;
-    @FXML private HBox workspace;
-    @FXML private Label account, loginNotice, notice, kind, roomTitle;
-    @FXML private TextField email, search;
-    @FXML private PasswordField password;
-    @FXML private Button loginButton, generalButton, newButton, memberButton;
+    @FXML private VBox messageHost;
+    @FXML private Label account, notice, kind, roomTitle;
+    @FXML private TextField search;
+    @FXML private Button generalButton, newButton, memberButton;
     @FXML private ComboBox<String> scope;
     @FXML private ComboBox<Project> projects;
     @FXML private ListView<Conversation> rooms;
 
-    public CollaborationPage() {
+    public CollaborationPage(Session session, Runnable onSessionExpired) {
+        this.session = new Login(session);
+        this.onSessionExpired = onSessionExpired;
         var loader = new FXMLLoader(getClass().getResource("chat.fxml"));
         loader.setRoot(this);
         loader.setController(this);
@@ -94,44 +98,28 @@ public final class CollaborationPage extends VBox {
                 setGraphic(new VBox(2, name, sub));
             }
         });
+        account.setText(session.user().email());
+        sceneProperty().addListener((o, old, scene) -> {
+            if (scene != null && owner == null && session != null) {
+                owner = scene.getWindow();
+                if (owner != null) owner.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, shutdown);
+            }
+        });
         parentProperty().addListener((o, old, next) -> {
             if (next == null) {
                 revision++;
-                loginButton.setDisable(false);
-                loginNotice.setText("");
                 clearRooms();
-            } else if (session != null && next != null) refresh();
-        });
-        logout();
-    }
-    @FXML private void login() {
-        if (loginButton.isDisabled()) return;
-        String mail = email.getText().strip(), secret = password.getText();
-        if (mail.isEmpty() || secret.isEmpty()) { loginNotice.setText("Saisissez votre e-mail et votre mot de passe."); return; }
-        password.clear();
-        int request = ++revision;
-        loginButton.setDisable(true);
-        loginNotice.setText("Connexion…");
-        FxAsync.run(() -> api.login(mail, secret), logged -> {
-            if (request != revision) return;
-            session = logged;
-            reading.play();
-            owner = getScene() == null ? null : getScene().getWindow();
-            if (owner != null) owner.addEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, shutdown);
-            live.select(logged, null);
-            account.setText("Compte chat · " + logged.user().email());
-            show(signIn, false);
-            show(workspace, true);
-            show(accountBox, true);
-            loginButton.setDisable(false);
-            refresh();
-        }, error -> {
-            if (request != revision) return;
-            loginButton.setDisable(false);
-            loginNotice.setText(error.getMessage());
+            } else if (session != null) {
+                reading.play();
+                refresh();
+            }
         });
     }
-    @FXML public void logout() {
+    public void logout() {
+        if (session == null) return;
+        session = null;
+        if (creation != null) creation.close();
+        if (participants != null) participants.close();
         revision++;
         if (owner != null) owner.removeEventHandler(javafx.stage.WindowEvent.WINDOW_HIDDEN, shutdown);
         owner = null;
@@ -139,20 +127,12 @@ public final class CollaborationPage extends VBox {
         reading.stop(); inboxDelay.stop(); unread=Map.of();
         if(panel!=null){panel.close();panel=null;}
         fetchingInbox=false;inboxDirty=false;notifications.setText("Notifications");
-        session = null;
         clearRooms();
         projects.getItems().clear();
         projects.setValue(null);
         search.clear();
-        password.clear();
-        email.clear();
-        loginNotice.setText("");
-        loginButton.setDisable(false);
         account.setText("");
         note("");
-        show(accountBox, false);
-        show(workspace, false);
-        show(signIn, true);
     }
     @FXML private void refresh() {
         scheduleInbox();
@@ -286,7 +266,10 @@ public final class CollaborationPage extends VBox {
                     || direct && (!value.matches("[1-9][0-9]{0,18}") || value.equals(login.user().id()))
                     || channel && (!key.getText().matches("[a-z0-9][a-z0-9-]{0,63}") || key.getText().equals("general"));
         }, field.textProperty(), key.textProperty()));
-        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
+        creation = dialog;
+        var result = dialog.showAndWait();
+        creation = null;
+        if (session != login || result.orElse(ButtonType.CANCEL) != ButtonType.OK) return;
         String value = field.getText().strip(), channelKey = key.getText();
         if (direct) mutate(() -> api.direct(login, value));
         else if (channel) mutate(() -> api.channel(login, project, channelKey, value));
@@ -306,13 +289,13 @@ public final class CollaborationPage extends VBox {
     @FXML private void members() {
         var c = rooms.getSelectionModel().getSelectedItem();
         if (c == null || session == null) return;
-        new ParticipantDialog(getScene().getWindow(), api, session, c, c.type() == Type.PROJECT ? projects.getValue() : null,
-                this::problem, () -> loadRooms(c.id())).open();
+        participants = new ParticipantDialog(getScene().getWindow(), api, session, c, c.type() == Type.PROJECT ? projects.getValue() : null,
+                this::problem, () -> loadRooms(c.id()));
+        participants.open();
     }
     private void problem(ApiException error) {
         if (error.getStatus() == 401) {
-            logout();
-            loginNotice.setText(error.getMessage());
+            if (session != null) onSessionExpired.run();
         } else note(error.getMessage());
     }
     private void scheduleInbox(){

@@ -40,6 +40,11 @@ spring:
               predicates:
                 - Path=/api/collaboration/**
 
+            - id: collaboration-websocket
+              uri: ${COLLABORATION_WS_URL:ws://localhost:8087}
+              predicates:
+                - Path=/ws/collaboration
+
             - id: integration-service
               uri: ${INTEGRATION_SERVICE_URL:http://localhost:8088}
               predicates:

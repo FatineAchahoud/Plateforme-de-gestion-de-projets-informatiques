@@ -13,19 +13,13 @@ import java.time.Duration;
 import java.util.*;
 
 final class ChatApi {
+    static final String GATEWAY_URL = System.getenv().getOrDefault("GATEWAY_URL", "http://localhost:8080")
+            .replaceAll("/+$", "");
     private final ObjectMapper json = new ObjectMapper().disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES);
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();
-    private final String auth = base("AUTH_SERVICE_URL", 8081);
-    private final String projects = base("PROJECT_SERVICE_URL", 8082) + "/api/projects";
-    private final String chat = base("COLLABORATION_SERVICE_URL", 8087) + "/api/collaboration";
+    private final String projects = GATEWAY_URL + "/api/projects";
+    private final String chat = GATEWAY_URL + "/api/collaboration";
 
-    private static String base(String variable, int port) {
-        return System.getenv().getOrDefault(variable, "http://localhost:" + port).replaceAll("/+$", "");
-    }
-
-    Login login(String email, String password) throws ApiException {
-        return read(call(null, "POST", auth + "/api/auth/login", Map.of("email", email, "password", password)), Login.class);
-    }
     List<Project> projects(Login session) throws ApiException { return pages(session, projects, Project.class); }
     List<Member> projectMembers(Login session, Project project) throws ApiException {
         return list(call(session, "GET", projects + "/" + project.id() + "/members", null), Member.class);
@@ -108,7 +102,7 @@ final class ChatApi {
         try {
             var builder = HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(12))
                     .header("Accept", "application/json");
-            if (session != null) builder.header("Authorization", "Bearer " + session.token());
+            builder.header("Authorization", "Bearer " + session.token());
             if (data != null) builder.header("Content-Type", "application/json");
             var body = data == null ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(data));
@@ -116,7 +110,7 @@ final class ChatApi {
             int status = response.statusCode();
             if (status < 200 || status >= 300) {
                 String detail = switch (status) {
-                    case 401 -> session == null ? "Identifiants incorrects." : "Session expirée. Reconnectez-vous.";
+                    case 401 -> "Session expirée. Reconnectez-vous.";
                     case 403 -> "Vous ne disposez plus des droits nécessaires.";
                     case 404 -> "Cette ressource est introuvable.";
                     case 409 -> "Conflit avec l’état actuel de la conversation.";
