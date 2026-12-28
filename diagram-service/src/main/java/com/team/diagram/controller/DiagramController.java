@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.team.diagram.dto.CreateDiagramRequest;
@@ -72,15 +73,18 @@ public class DiagramController {
     }
 
     @PostMapping("/diagrams/{id}/approve")
-    public DiagramResponse approve(@PathVariable Long id, HttpServletRequest http) {
-        return service.approve(userResolver.resolve(http), id);
+    public DiagramResponse approve(@PathVariable Long id,
+                                   @RequestParam(required = false) Long version,
+                                   HttpServletRequest http) {
+        return service.approve(userResolver.resolve(http), id, version);
     }
 
     @PostMapping("/diagrams/{id}/reject")
     public DiagramResponse reject(@PathVariable Long id,
+                                  @RequestParam(required = false) Long version,
                                   @Valid @RequestBody RejectDiagramRequest request,
                                   HttpServletRequest http) {
-        return service.reject(userResolver.resolve(http), id, request);
+        return service.reject(userResolver.resolve(http), id, version, request);
     }
 
     @PostMapping("/diagrams/{id}/reopen")

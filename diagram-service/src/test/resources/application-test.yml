@@ -13,3 +13,7 @@ jwt:
 
 project-service:
   url: http://localhost:65535
+
+app:
+  security:
+    trust-gateway-headers: true

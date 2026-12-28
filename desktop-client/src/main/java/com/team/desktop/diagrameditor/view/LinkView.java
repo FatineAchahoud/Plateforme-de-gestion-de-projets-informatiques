@@ -3,6 +3,7 @@ package com.team.desktop.diagrameditor.view;
 import com.team.desktop.diagrameditor.model.DiagramElement;
 import com.team.desktop.diagrameditor.model.DiagramLink;
 import com.team.desktop.diagrameditor.model.LinkEnd;
+import com.team.desktop.diagrameditor.model.LinkRoute;
 import com.team.desktop.diagrameditor.model.LinkType;
 import com.team.desktop.diagrameditor.model.ShapeType;
 import javafx.geometry.Point2D;
@@ -13,6 +14,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Polygon;
 import javafx.scene.shape.Polyline;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Circle;
 import javafx.scene.shape.Shape;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontPosture;
@@ -98,8 +100,97 @@ public class LinkView extends Group {
             }
         } else if (link.isReflexive()) {
             drawLoop();
+        } else if (link.getRoute() != LinkRoute.STRAIGHT) {
+            drawRouted();
         } else {
             drawStraight();
+        }
+        if (selected && !link.getType().isMessage() && !link.isReflexive()) {
+            Point2D sourceCenter = center(source);
+            Point2D targetCenter = center(target);
+            double x = link.getBendX() == null ? sourceCenter.midpoint(targetCenter).getX() : link.getBendX();
+            double y = link.getBendY() == null ? sourceCenter.midpoint(targetCenter).getY() : link.getBendY();
+            if (link.getRoute() == LinkRoute.ORTHOGONAL) {
+                boolean horizontal = Math.abs(targetCenter.getX() - sourceCenter.getX())
+                        >= Math.abs(targetCenter.getY() - sourceCenter.getY());
+                if (horizontal) {
+                    y = sourceCenter.midpoint(targetCenter).getY();
+                } else {
+                    x = sourceCenter.midpoint(targetCenter).getX();
+                }
+            }
+            Circle handle = new Circle(x, y, 6, DiagramStyle.GOLD);
+            handle.setStroke(DiagramStyle.PAPER);
+            handle.setStrokeWidth(2);
+            getChildren().add(handle);
+        }
+    }
+
+    private void drawRouted() {
+        Point2D sourceCenter = center(source);
+        Point2D targetCenter = center(target);
+        Point2D bend = new Point2D(
+                link.getBendX() == null ? (sourceCenter.getX() + targetCenter.getX()) / 2 : link.getBendX(),
+                link.getBendY() == null ? (sourceCenter.getY() + targetCenter.getY()) / 2 : link.getBendY());
+        Point2D start;
+        Point2D end;
+        Point2D[] middle;
+        if (link.getRoute() == LinkRoute.ORTHOGONAL) {
+            boolean horizontal = Math.abs(targetCenter.getX() - sourceCenter.getX())
+                    >= Math.abs(targetCenter.getY() - sourceCenter.getY());
+            if (horizontal) {
+                start = borderPoint(source, new Point2D(targetCenter.getX(), sourceCenter.getY()));
+                end = borderPoint(target, new Point2D(sourceCenter.getX(), targetCenter.getY()));
+                double x = bend.getX();
+                middle = new Point2D[] { new Point2D(x, start.getY()), new Point2D(x, end.getY()) };
+            } else {
+                start = borderPoint(source, new Point2D(sourceCenter.getX(), targetCenter.getY()));
+                end = borderPoint(target, new Point2D(targetCenter.getX(), sourceCenter.getY()));
+                double y = bend.getY();
+                middle = new Point2D[] { new Point2D(start.getX(), y), new Point2D(end.getX(), y) };
+            }
+        } else {
+            start = borderPoint(source, bend);
+            end = borderPoint(target, bend);
+            middle = new Point2D[] { bend };
+        }
+
+        Point2D previous = middle[middle.length - 1];
+        Point2D lastDirection = end.subtract(previous);
+        if (lastDirection.magnitude() < 0.001) {
+            lastDirection = end.subtract(start);
+        }
+        if (lastDirection.magnitude() < 0.001) {
+            lastDirection = new Point2D(1, 0);
+        }
+        Point2D unit = lastDirection.normalize();
+        double[] points = new double[2 * (middle.length + 2)];
+        points[0] = start.getX();
+        points[1] = start.getY();
+        for (int i = 0; i < middle.length; i++) {
+            points[2 * i + 2] = middle[i].getX();
+            points[2 * i + 3] = middle[i].getY();
+        }
+        Point2D lineEnd = end.subtract(unit.multiply(endLength()));
+        points[points.length - 2] = lineEnd.getX();
+        points[points.length - 1] = lineEnd.getY();
+        addLine(points);
+        addEnd(end, Math.toDegrees(Math.atan2(unit.getY(), unit.getX())));
+
+        Point2D labelSpot = middle.length == 2 ? middle[0].midpoint(middle[1]) : middle[0];
+        addCenterLabel(labelSpot.getX(), labelSpot.getY() - LABEL_OFFSET);
+        if (link.getType().hasEndLabels()) {
+            Point2D firstDirection = middle[0].subtract(start);
+            if (firstDirection.magnitude() < 0.001) {
+                firstDirection = end.subtract(start);
+            }
+            if (firstDirection.magnitude() < 0.001) {
+                firstDirection = new Point2D(1, 0);
+            }
+            Point2D sourceSpot = start.add(firstDirection.normalize().multiply(END_LABEL_DISTANCE));
+            Point2D targetSpot = end.subtract(unit.multiply(END_LABEL_DISTANCE + endLength()));
+            addLabel(link.getSourceLabel(), END_FONT, DiagramStyle.MUTED, sourceSpot.getX(), sourceSpot.getY() - LABEL_OFFSET);
+            addLabel(link.getTargetLabel(), END_FONT, DiagramStyle.MUTED, targetSpot.getX(), targetSpot.getY() - LABEL_OFFSET);
         }
     }
 

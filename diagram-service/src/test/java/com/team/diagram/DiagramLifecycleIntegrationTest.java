@@ -41,6 +41,7 @@ class DiagramLifecycleIntegrationTest {
 
     private static final long PROJECT = 7L;
     private static final long MEMBER = 2L;
+    private static final long OTHER_MEMBER = 3L;
     private static final long ADMIN = 1L;
     private static final long STRANGER = 9L;
 
@@ -64,7 +65,7 @@ class DiagramLifecycleIntegrationTest {
             if (user.userId() == ADMIN) {
                 return new ProjectAccess(PROJECT, "Projet", "ADMIN");
             }
-            if (user.userId() == MEMBER) {
+            if (user.userId() == MEMBER || user.userId() == OTHER_MEMBER) {
                 return new ProjectAccess(PROJECT, "Projet", "USER");
             }
             throw new DiagramException(HttpStatus.FORBIDDEN, "Tu n'es pas membre de ce projet");
@@ -126,6 +127,38 @@ class DiagramLifecycleIntegrationTest {
         JsonNode corrected = update(MEMBER, id, version, "{\"kind\":\"SEQUENCE\"}");
         assertEquals("PENDING", corrected.get("status").asText());
         assertTrue(corrected.get("rejectionReason").isNull());
+    }
+
+    @Test
+    void onlyTheAuthorCanEditAndAdminReviewsTheVersionActuallySeen() throws Exception {
+        JsonNode created = create(MEMBER, "Flux de validation");
+        long id = created.get("id").asLong();
+        long initialVersion = created.get("version").asLong();
+
+        mvc.perform(get("/api/diagrams/{id}", id).header("X-User-Id", OTHER_MEMBER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canEdit").value(false));
+        mvc.perform(put("/api/diagrams/{id}", id).header("X-User-Id", OTHER_MEMBER)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body(initialVersion, "{}")))
+                .andExpect(status().isConflict());
+
+        JsonNode edited = update(MEMBER, id, initialVersion, "{\"kind\":\"CLASS\"}");
+        mvc.perform(post("/api/diagrams/{id}/approve", id)
+                        .param("version", String.valueOf(initialVersion))
+                        .header("X-User-Id", ADMIN))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/diagrams/{id}/reject", id)
+                        .param("version", String.valueOf(initialVersion))
+                        .header("X-User-Id", ADMIN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"reason\":\"Version ancienne\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/diagrams/{id}/approve", id)
+                        .param("version", edited.get("version").asText())
+                        .header("X-User-Id", ADMIN))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("APPROVED"));
     }
 
     @Test

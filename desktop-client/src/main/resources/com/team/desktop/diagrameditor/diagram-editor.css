@@ -5,8 +5,9 @@
 
 .diagram-palette .diagram-palette-title {
     -fx-font-family: "Georgia";
-    -fx-font-size: 15px;
+    -fx-font-size: 17px;
     -fx-font-weight: bold;
+    -fx-text-fill: #241d16;
 }
 
 .diagram-palette .diagram-palette-section {
@@ -17,9 +18,26 @@
 }
 
 .diagram-toolbar {
-    -fx-padding: 10 16 8 16;
-    -fx-background-color: rgba(255, 251, 243, 0.92);
-    -fx-border-color: transparent transparent #d9cbb5 transparent;
+    -fx-padding: 12 18 10 18;
+    -fx-background-color: #fffdf9;
+    -fx-border-color: transparent transparent #e9dfce transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.diagram-toolbar .button.secondary,
+.diagram-info-row .button.secondary {
+    -fx-background-color: white;
+    -fx-border-color: #dfd3bf;
+}
+
+.diagram-toolbar .button.secondary:hover,
+.diagram-info-row .button.secondary:hover {
+    -fx-background-color: #f7f0e3;
+}
+
+.diagram-info-row {
+    -fx-background-color: #f8f2e7;
+    -fx-border-color: transparent transparent #e9dfce transparent;
     -fx-border-width: 0 0 1 0;
 }
 
@@ -37,8 +55,10 @@
 .diagram-name-field {
     -fx-font-family: "Georgia";
     -fx-font-size: 17px;
-    -fx-background-color: transparent;
-    -fx-border-color: transparent;
+    -fx-background-color: #f8f2e7;
+    -fx-background-radius: 8;
+    -fx-border-color: #e9dfce;
+    -fx-border-radius: 8;
 }
 
 .diagram-name-field:focused {
@@ -190,4 +210,60 @@
 .diagram-text-editor .content {
     -fx-background-color: transparent;
     -fx-padding: 1 2;
+}
+
+.dialog-pane.diagram-dialog {
+    -fx-background-color: #fffdf9;
+    -fx-border-color: #e9dfce;
+    -fx-border-width: 1;
+    -fx-font-family: "Segoe UI";
+    -fx-font-size: 14px;
+}
+
+.dialog-pane.diagram-dialog > .header-panel {
+    -fx-background-color: #f8f2e7;
+    -fx-padding: 16 20 16 20;
+}
+
+.dialog-pane.diagram-dialog > .header-panel .label {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 18px;
+    -fx-text-fill: #241d16;
+    -fx-wrap-text: true;
+}
+
+.dialog-pane.diagram-dialog > .content.label {
+    -fx-text-fill: #241d16;
+    -fx-wrap-text: true;
+    -fx-padding: 18 20 12 20;
+}
+
+.dialog-pane.diagram-dialog > .button-bar,
+.dialog-pane.diagram-dialog > .button-bar > .container {
+    -fx-background-color: #fffdf9;
+}
+
+.dialog-pane.diagram-dialog .button {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-border-color: #dfd3bf;
+    -fx-border-radius: 8;
+    -fx-text-fill: #241d16;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.dialog-pane.diagram-dialog .button:hover {
+    -fx-background-color: #f7f0e3;
+}
+
+.dialog-pane.diagram-dialog .button:default {
+    -fx-background-color: #a9532f;
+    -fx-border-color: #a9532f;
+    -fx-text-fill: white;
+}
+
+.dialog-pane.diagram-dialog .button:default:hover {
+    -fx-background-color: #8f4426;
+    -fx-border-color: #8f4426;
 }

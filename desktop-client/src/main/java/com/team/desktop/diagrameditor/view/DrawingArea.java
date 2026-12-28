@@ -15,6 +15,7 @@ import com.team.desktop.diagrameditor.model.DiagramElement;
 import com.team.desktop.diagrameditor.model.DiagramKind;
 import com.team.desktop.diagrameditor.model.DiagramLink;
 import com.team.desktop.diagrameditor.model.LinkType;
+import com.team.desktop.diagrameditor.model.LinkRoute;
 import com.team.desktop.diagrameditor.model.ShapeType;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.geometry.Point2D;
@@ -49,7 +50,7 @@ public class DrawingArea extends Pane {
 
     private static final int MAJOR_GRID_EVERY = 5;
 
-    private enum DragMode { NONE, MOVE, RESIZE, LASSO, MESSAGE }
+    private enum DragMode { NONE, MOVE, RESIZE, LASSO, MESSAGE, LINK }
 
     private final Group containerLayer = new Group();
     private final Group linkLayer = new Group();
@@ -66,6 +67,7 @@ public class DrawingArea extends Pane {
     private boolean panning;
 
     private LinkType activeLinkType;
+    private ShapeType activeShapeType;
     private ShapeView linkSource;
     private double linkSourceY;
 
@@ -84,12 +86,15 @@ public class DrawingArea extends Pane {
     private double startY;
     private double startWidth;
     private double startHeight;
+    private double startBendX;
+    private double startBendY;
     private double groupMinX;
     private double groupMinY;
     private double groupMaxX;
     private double groupMaxY;
     private final Map<DiagramElement, Point2D> moveStarts = new LinkedHashMap<>();
     private final Map<DiagramLink, Double> messageStarts = new HashMap<>();
+    private final Map<DiagramLink, Point2D> bendStarts = new HashMap<>();
     private Rectangle lasso;
 
     public DrawingArea() {
@@ -114,6 +119,9 @@ public class DrawingArea extends Pane {
     }
 
     public void load(Diagram newDiagram) {
+        activeLinkType = null;
+        activeShapeType = null;
+        setCursor(null);
         rebuild(newDiagram);
         history.clear();
     }
@@ -131,6 +139,7 @@ public class DrawingArea extends Pane {
         if (!editable) {
             textEditor.cancel();
             setActiveLinkType(null);
+            setActiveShapeType(null);
             clearSelection();
         }
     }
@@ -175,9 +184,22 @@ public class DrawingArea extends Pane {
 
     public void setActiveLinkType(LinkType type) {
         activeLinkType = editable ? type : null;
+        if (activeLinkType != null) {
+            activeShapeType = null;
+        }
         clearLinkSource();
         clearSelection();
         setCursor(activeLinkType == null ? null : Cursor.CROSSHAIR);
+    }
+
+    public void setActiveShapeType(ShapeType type) {
+        activeShapeType = editable ? type : null;
+        if (activeShapeType != null) {
+            activeLinkType = null;
+            clearLinkSource();
+            clearSelection();
+        }
+        setCursor(activeShapeType == null ? null : Cursor.CROSSHAIR);
     }
 
     public void selectAll() {
@@ -199,6 +221,7 @@ public class DrawingArea extends Pane {
 
     public void cancelInteraction() {
         clearLinkSource();
+        activeShapeType = null;
         clearSelection();
     }
 
@@ -257,21 +280,26 @@ public class DrawingArea extends Pane {
             ShapeType type = droppedType(event.getDragboard());
             boolean success = editable && type != null && diagram.getKind().getShapeTypes().contains(type);
             if (success) {
-                DiagramElement element = new DiagramElement(type, 0, 0);
-                element.setX(clamp(snapToGrid(event.getX() - element.getWidth() / 2), 0, WIDTH - element.getWidth()));
-                element.setY(clamp(snapToGrid(event.getY() - element.getHeight() / 2), 0, HEIGHT - element.getHeight()));
-                change(() -> {
-                    diagram.getElements().add(element);
-                    ShapeView view = createShapeView(element);
-                    updateContainment();
-                    sortContainers();
-                    clearSelection();
-                    addToSelection(view);
-                    refreshHandles();
-                });
+                Point2D position = sceneToLocal(event.getSceneX(), event.getSceneY());
+                addShape(type, position.getX(), position.getY());
             }
             event.setDropCompleted(success);
             event.consume();
+        });
+    }
+
+    private void addShape(ShapeType type, double x, double y) {
+        DiagramElement element = new DiagramElement(type, 0, 0);
+        element.setX(clamp(snapToGrid(x - element.getWidth() / 2), 0, WIDTH - element.getWidth()));
+        element.setY(clamp(snapToGrid(y - element.getHeight() / 2), 0, HEIGHT - element.getHeight()));
+        change(() -> {
+            diagram.getElements().add(element);
+            ShapeView view = createShapeView(element);
+            updateContainment();
+            sortContainers();
+            clearSelection();
+            addToSelection(view);
+            refreshHandles();
         });
     }
 
@@ -470,7 +498,7 @@ public class DrawingArea extends Pane {
             }
             textEditor.commit();
             contextMenu.hide();
-            if (panning || !editable || activeLinkType != null) {
+            if (panning || !editable || activeLinkType != null || activeShapeType != null) {
                 return;
             }
             if (event.getButton() == MouseButton.SECONDARY) {
@@ -513,8 +541,12 @@ public class DrawingArea extends Pane {
                     if (!link.isSelected()) {
                         selectOnly(link);
                     }
-                    if (link.getLink().getType().isMessage() && selectedShapes.isEmpty() && selectedLinks.size() == 1) {
-                        startMessageMove(link, event);
+                    if (selectedShapes.isEmpty() && selectedLinks.size() == 1) {
+                        if (link.getLink().getType().isMessage()) {
+                            startMessageMove(link, event);
+                        } else if (!link.getLink().isReflexive()) {
+                            startLinkMove(link, event);
+                        }
                     }
                 }
                 event.consume();
@@ -540,6 +572,7 @@ public class DrawingArea extends Pane {
                 case RESIZE -> resize(event);
                 case LASSO -> updateLasso(event);
                 case MESSAGE -> moveMessage(event);
+                case LINK -> moveLink(event);
                 case NONE -> {
                     return;
                 }
@@ -568,6 +601,7 @@ public class DrawingArea extends Pane {
             dragLink = null;
             moveStarts.clear();
             messageStarts.clear();
+            bendStarts.clear();
             event.consume();
         });
 
@@ -578,6 +612,12 @@ public class DrawingArea extends Pane {
             Node node = event.getPickResult().getIntersectedNode();
             if (activeLinkType != null) {
                 handleLinkClick(findShape(node), event.getY());
+                event.consume();
+                return;
+            }
+            if (activeShapeType != null && editable && !panning) {
+                Point2D position = sceneToLocal(event.getSceneX(), event.getSceneY());
+                addShape(activeShapeType, position.getX(), position.getY());
                 event.consume();
                 return;
             }
@@ -698,6 +738,7 @@ public class DrawingArea extends Pane {
         pressY = event.getY();
         moveStarts.clear();
         messageStarts.clear();
+        bendStarts.clear();
 
         for (ShapeView view : selectedShapes) {
             DiagramElement element = view.getElement();
@@ -713,6 +754,17 @@ public class DrawingArea extends Pane {
             DiagramLink link = view.getLink();
             if (link.getType().isMessage() && movedIds.contains(link.getSourceId()) && movedIds.contains(link.getTargetId())) {
                 messageStarts.put(link, link.getY());
+            } else if (!link.getType().isMessage() && link.getRoute() != LinkRoute.STRAIGHT
+                    && movedIds.contains(link.getSourceId()) && movedIds.contains(link.getTargetId())) {
+                DiagramElement source = shapeViews.get(link.getSourceId()).getElement();
+                DiagramElement target = shapeViews.get(link.getTargetId()).getElement();
+                bendStarts.put(link, new Point2D(
+                        link.getBendX() == null
+                                ? (source.getX() + source.getWidth() / 2 + target.getX() + target.getWidth() / 2) / 2
+                                : link.getBendX(),
+                        link.getBendY() == null
+                                ? (source.getY() + source.getHeight() / 2 + target.getY() + target.getHeight() / 2) / 2
+                                : link.getBendY()));
             }
         }
 
@@ -744,7 +796,38 @@ public class DrawingArea extends Pane {
         for (Map.Entry<DiagramLink, Double> entry : messageStarts.entrySet()) {
             entry.getKey().setY(entry.getValue() + offsetY);
         }
+        for (Map.Entry<DiagramLink, Point2D> entry : bendStarts.entrySet()) {
+            entry.getKey().setBendX(entry.getValue().getX() + offsetX);
+            entry.getKey().setBendY(entry.getValue().getY() + offsetY);
+        }
         updateLinks();
+    }
+
+    private void startLinkMove(LinkView view, MouseEvent event) {
+        dragMode = DragMode.LINK;
+        dragBefore = diagram.toJson();
+        dragLink = view;
+        pressX = event.getX();
+        pressY = event.getY();
+        DiagramLink link = view.getLink();
+        DiagramElement source = shapeViews.get(link.getSourceId()).getElement();
+        DiagramElement target = shapeViews.get(link.getTargetId()).getElement();
+        startBendX = link.getBendX() == null
+                ? (source.getX() + source.getWidth() / 2 + target.getX() + target.getWidth() / 2) / 2
+                : link.getBendX();
+        startBendY = link.getBendY() == null
+                ? (source.getY() + source.getHeight() / 2 + target.getY() + target.getHeight() / 2) / 2
+                : link.getBendY();
+    }
+
+    private void moveLink(MouseEvent event) {
+        DiagramLink link = dragLink.getLink();
+        if (link.getRoute() == LinkRoute.STRAIGHT) {
+            link.setRoute(LinkRoute.BENT);
+        }
+        link.setBendX(clamp(snapToGrid(startBendX + event.getX() - pressX), 0, WIDTH));
+        link.setBendY(clamp(snapToGrid(startBendY + event.getY() - pressY), 0, HEIGHT));
+        dragLink.update();
     }
 
     private void startMessageMove(LinkView view, MouseEvent event) {
@@ -947,6 +1030,29 @@ public class DrawingArea extends Pane {
         reverse.setDisable(link.isReflexive());
         reverse.setOnAction(action -> change(view::reverse));
 
+        if (!link.getType().isMessage() && !link.isReflexive()) {
+            Menu routeMenu = new Menu("Tracé");
+            ToggleGroup routes = new ToggleGroup();
+            for (LinkRoute route : LinkRoute.values()) {
+                RadioMenuItem item = new RadioMenuItem(switch (route) {
+                    case STRAIGHT -> "Droit";
+                    case BENT -> "Angle libre";
+                    case ORTHOGONAL -> "Perpendiculaire";
+                });
+                item.setToggleGroup(routes);
+                item.setSelected(route == link.getRoute());
+                item.setOnAction(action -> change(() -> {
+                    link.setRoute(route);
+                    if (route == LinkRoute.STRAIGHT) {
+                        link.setBendX(null);
+                        link.setBendY(null);
+                    }
+                    view.update();
+                }));
+                routeMenu.getItems().add(item);
+            }
+            contextMenu.getItems().add(routeMenu);
+        }
         contextMenu.getItems().addAll(typeMenu, text, reverse);
     }
 

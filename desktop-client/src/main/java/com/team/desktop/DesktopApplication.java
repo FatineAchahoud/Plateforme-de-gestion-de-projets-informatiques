@@ -40,6 +40,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.geometry.Pos;
+import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -49,6 +51,9 @@ public class DesktopApplication extends Application {
             .replaceAll("/+$", "");
     private final StackPane root = new StackPane();
     private StackPane content;
+    private VBox sidebar;
+    private BorderPane shell;
+    private boolean diagramViewActive;
     private GatewayApi api;
     private UserMenu userMenu;
     private Session currentSession;
@@ -68,6 +73,18 @@ public class DesktopApplication extends Application {
         }
 
         Scene scene = new Scene(root, 1240, 780);
+        root.addEventFilter(MouseEvent.MOUSE_MOVED, event -> {
+            if (!diagramViewActive || sidebar == null) {
+                return;
+            }
+            if (event.getSceneX() <= 18) {
+                sidebar.setVisible(true);
+                sidebar.setMouseTransparent(false);
+            } else if (event.getSceneX() > sidebar.getWidth() + 24) {
+                sidebar.setVisible(false);
+                sidebar.setMouseTransparent(true);
+            }
+        });
         scene.getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
         scene.getStylesheets().add(getClass().getResource("/com/team/desktop/auth/profile.css").toExternalForm());
 
@@ -137,8 +154,13 @@ public class DesktopApplication extends Application {
         workspace.setTop(buildTopBar(session));
         workspace.getStyleClass().add("workspace");
 
-        BorderPane shell = new BorderPane(workspace);
-        shell.setLeft(buildSidebar());
+        shell = new BorderPane(workspace);
+        sidebar = buildSidebar();
+        sidebar.setMinWidth(256);
+        sidebar.setPrefWidth(256);
+        sidebar.setMaxWidth(256);
+        sidebar.setMaxHeight(Double.MAX_VALUE);
+        shell.setLeft(sidebar);
 
         root.getChildren().setAll(shell);
         navigate("home");
@@ -216,6 +238,9 @@ public class DesktopApplication extends Application {
         navButtons.clear();
         modules = List.of();
         content = null;
+        diagramViewActive = false;
+        sidebar = null;
+        shell = null;
         AuthView auth = new AuthView(gatewayUrl, this::showWorkspace);
         if (expired) {
             auth.showSessionExpired();
@@ -256,10 +281,30 @@ public class DesktopApplication extends Application {
             return null;
         }
         content.getChildren().setAll(view);
+        setDiagramNavigation(id.equals("diagrams"));
         navButtons.values().forEach(button -> button.getStyleClass().remove("active"));
         if (navButtons.containsKey(id)) {
             navButtons.get(id).getStyleClass().add("active");
         }
         return view;
+    }
+
+    private void setDiagramNavigation(boolean inDiagram) {
+        if (diagramViewActive == inDiagram) {
+            return;
+        }
+        if (inDiagram) {
+            shell.setLeft(null);
+            sidebar.setVisible(false);
+            sidebar.setMouseTransparent(true);
+            StackPane.setAlignment(sidebar, Pos.CENTER_LEFT);
+            root.getChildren().add(sidebar);
+        } else {
+            root.getChildren().remove(sidebar);
+            sidebar.setVisible(true);
+            sidebar.setMouseTransparent(false);
+            shell.setLeft(sidebar);
+        }
+        diagramViewActive = inDiagram;
     }
 }

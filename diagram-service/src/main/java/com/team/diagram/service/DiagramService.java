@@ -112,9 +112,10 @@ public class DiagramService {
     }
 
     @Transactional
-    public DiagramResponse approve(CurrentUser user, Long id) {
+    public DiagramResponse approve(CurrentUser user, Long id, Long version) {
         Diagram diagram = find(id);
         ProjectAccess access = requireReviewer(user, diagram);
+        requireCurrentVersion(diagram, version);
         diagram.setStatus(DiagramStatus.APPROVED);
         diagram.setRejectionReason(null);
         diagram.setReviewerId(user.userId());
@@ -123,9 +124,10 @@ public class DiagramService {
     }
 
     @Transactional
-    public DiagramResponse reject(CurrentUser user, Long id, RejectDiagramRequest request) {
+    public DiagramResponse reject(CurrentUser user, Long id, Long version, RejectDiagramRequest request) {
         Diagram diagram = find(id);
         ProjectAccess access = requireReviewer(user, diagram);
+        requireCurrentVersion(diagram, version);
         diagram.setStatus(DiagramStatus.REJECTED);
         diagram.setRejectionReason(request.reason().strip());
         diagram.setReviewerId(user.userId());
@@ -167,6 +169,13 @@ public class DiagramService {
             throw new DiagramException(HttpStatus.CONFLICT, "Ce diagramme n'est pas en attente de validation");
         }
         return access;
+    }
+
+    private void requireCurrentVersion(Diagram diagram, Long version) {
+        if (version != null && !version.equals(diagram.getVersion())) {
+            throw new DiagramException(HttpStatus.CONFLICT,
+                    "Ce diagramme a changé depuis son ouverture. Recharge-le avant de décider.");
+        }
     }
 
     private Diagram find(Long id) {

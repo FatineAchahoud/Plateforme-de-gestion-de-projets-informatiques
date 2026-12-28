@@ -1,5 +1,6 @@
 package com.team.desktop.diagrameditor;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import com.team.desktop.github.ApiException;
 import com.team.desktop.github.FxAsync;
 
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -31,6 +33,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
@@ -46,6 +49,12 @@ import javafx.util.StringConverter;
 public class DiagramEditorView extends BorderPane {
 
     private record MyDiagrams(List<DiagramSummary> diagrams, List<Project> projects) {
+    }
+
+    private record ReviewItem(Project project, DiagramSummary diagram) {
+    }
+
+    private record ReviewQueue(List<ReviewItem> items, List<Project> projects) {
     }
 
     private final DiagramApi api;
@@ -64,6 +73,9 @@ public class DiagramEditorView extends BorderPane {
     private final Button redoButton = toolButton("↷", "Rétablir (Ctrl+Y)");
     private final Button newButton = new Button("Nouveau diagramme");
     private final Button mineButton = new Button("Mes diagrammes");
+    private final Button reviewButton = new Button("À valider");
+    private final Button approveButton = new Button("Approuver");
+    private final Button rejectButton = new Button("Refuser");
     private final Button saveButton = new Button();
 
     private final Map<Long, String> projectNames = new HashMap<>();
@@ -81,6 +93,7 @@ public class DiagramEditorView extends BorderPane {
         getStylesheets().add(getClass().getResource("/com/team/desktop/diagrameditor/diagram-editor.css").toExternalForm());
 
         palette.setOnLinkToolChanged(drawingArea::setActiveLinkType);
+        palette.setOnShapeToolChanged(drawingArea::setActiveShapeType);
         drawingArea.setOnChanged(this::markDirty);
         nameField.textProperty().addListener((observable, oldName, newName) -> {
             if (!loading) {
@@ -107,6 +120,7 @@ public class DiagramEditorView extends BorderPane {
             viewport.setPanMode(true);
         } else if (code == KeyCode.ESCAPE) {
             palette.clearLinkTool();
+            palette.clearShapeTool();
             drawingArea.cancelInteraction();
         } else if (code == KeyCode.DELETE || code == KeyCode.BACK_SPACE) {
             drawingArea.deleteSelection();
@@ -187,6 +201,12 @@ public class DiagramEditorView extends BorderPane {
         newButton.setOnAction(event -> confirmDiscard(() -> startNew(kindBox.getValue())));
         mineButton.getStyleClass().add("secondary");
         mineButton.setOnAction(event -> showMyDiagrams());
+        reviewButton.getStyleClass().add("secondary");
+        reviewButton.setOnAction(event -> showReviewQueue());
+        approveButton.getStyleClass().add("primary");
+        approveButton.setOnAction(event -> approve());
+        rejectButton.getStyleClass().add("secondary");
+        rejectButton.setOnAction(event -> reject());
         saveButton.getStyleClass().add("primary");
         saveButton.setOnAction(event -> save(null));
 
@@ -208,7 +228,11 @@ public class DiagramEditorView extends BorderPane {
         banner.setWrapText(true);
         banner.setMaxWidth(Double.MAX_VALUE);
 
-        HBox infoRow = new HBox(12, banner, messageLabel);
+        Region infoSpacer = new Region();
+        HBox.setHgrow(infoSpacer, Priority.ALWAYS);
+        HBox infoRow = new HBox(12, banner, messageLabel, infoSpacer,
+                reviewButton, rejectButton, approveButton);
+        infoRow.getStyleClass().add("diagram-info-row");
         infoRow.setAlignment(Pos.CENTER_LEFT);
         infoRow.setPadding(new Insets(6, 16, 6, 16));
         HBox.setHgrow(banner, Priority.ALWAYS);
@@ -334,8 +358,16 @@ public class DiagramEditorView extends BorderPane {
         saveButton.setManaged(editable);
         saveButton.setText(details == null ? "Enregistrer dans un projet…" : "Enregistrer");
         saveButton.setDisable(busy || (details != null && !dirty));
+        boolean canReview = details != null && details.canReview();
+        approveButton.setVisible(canReview);
+        approveButton.setManaged(canReview);
+        rejectButton.setVisible(canReview);
+        rejectButton.setManaged(canReview);
+        approveButton.setDisable(busy || dirty);
+        rejectButton.setDisable(busy || dirty);
         newButton.setDisable(busy);
         mineButton.setDisable(busy);
+        reviewButton.setDisable(busy);
     }
 
     private String bannerText() {
@@ -370,18 +402,23 @@ public class DiagramEditorView extends BorderPane {
             return;
         }
         String name = nameField.getText().isBlank() ? details.name() : nameField.getText().strip();
+        String nameAtSend = nameField.getText();
         String content = drawingArea.getDiagram().toJson();
         setBusy(true, "Envoi…");
         FxAsync.run(() -> api.update(details.id(), name, content, details.version()),
                 updated -> {
                     details = updated;
-                    dirty = false;
-                    loading = true;
-                    nameField.setText(updated.name());
-                    loading = false;
-                    setBusy(false, "Nouvelle version envoyée pour validation.");
+                    boolean nameChangedDuringSend = !nameAtSend.equals(nameField.getText());
+                    dirty = nameChangedDuringSend || !content.equals(drawingArea.getDiagram().toJson());
+                    if (!nameChangedDuringSend) {
+                        loading = true;
+                        nameField.setText(updated.name());
+                        loading = false;
+                    }
+                    setBusy(false, dirty ? "Modifications non enregistrées"
+                            : "Nouvelle version envoyée pour validation.");
                     refreshState();
-                    if (after != null) {
+                    if (after != null && !dirty) {
                         after.run();
                     }
                 },
@@ -452,19 +489,24 @@ public class DiagramEditorView extends BorderPane {
         }
         Project project = projectBox.getValue();
         String name = nameInput.getText().strip();
+        String nameAtSend = nameField.getText();
         DiagramKind kind = kindBox.getValue();
         String content = drawingArea.getDiagram().toJson();
         setBusy(true, "Envoi…");
         FxAsync.run(() -> api.create(project.id(), name, kind, content),
                 created -> {
                     details = created;
-                    dirty = false;
-                    loading = true;
-                    nameField.setText(created.name());
-                    loading = false;
-                    setBusy(false, "Diagramme enregistré dans « " + project.name() + " ».");
+                    boolean nameChangedDuringSend = !nameAtSend.equals(nameField.getText());
+                    dirty = nameChangedDuringSend || !content.equals(drawingArea.getDiagram().toJson());
+                    if (!nameChangedDuringSend) {
+                        loading = true;
+                        nameField.setText(created.name());
+                        loading = false;
+                    }
+                    setBusy(false, dirty ? "Modifications non enregistrées"
+                            : "Diagramme enregistré dans « " + project.name() + " ».");
                     refreshState();
-                    if (after != null) {
+                    if (after != null && !dirty) {
                         after.run();
                     }
                 },
@@ -506,6 +548,148 @@ public class DiagramEditorView extends BorderPane {
                     setBusy(false, "");
                     rememberProjects(result.projects());
                     pickDiagram(result.diagrams());
+                },
+                error -> {
+                    setBusy(false, "");
+                    showError(error.getMessage());
+                });
+    }
+
+    private void showReviewQueue() {
+        setBusy(true, "Chargement des diagrammes à valider…");
+        FxAsync.run(this::reviewQueue,
+                queue -> {
+                    setBusy(false, "");
+                    rememberProjects(queue.projects());
+                    if (queue.projects().isEmpty()) {
+                        setMessage("La validation est réservée aux admins de projet.");
+                        return;
+                    }
+                    pickReviewDiagram(queue.items());
+                },
+                error -> {
+                    setBusy(false, "");
+                    showError(error.getMessage());
+                });
+    }
+
+    private ReviewQueue reviewQueue() throws ApiException {
+        List<Project> adminProjects = api.adminProjects().stream().filter(Project::isAdmin).toList();
+        List<ReviewItem> items = new ArrayList<>();
+        for (Project project : adminProjects) {
+            for (DiagramSummary diagram : api.inProject(project.id())) {
+                if ("PENDING".equals(diagram.status())) {
+                    items.add(new ReviewItem(project, diagram));
+                }
+            }
+        }
+        return new ReviewQueue(items, adminProjects);
+    }
+
+    private void pickReviewDiagram(List<ReviewItem> items) {
+        ListView<ReviewItem> list = new ListView<>();
+        list.getItems().setAll(items);
+        list.setPrefSize(600, 360);
+        list.setPlaceholder(new Label("Aucun diagramme en attente de validation."));
+        list.setCellFactory(view -> new ListCell<>() {
+            @Override
+            protected void updateItem(ReviewItem item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label name = new Label(item.diagram().name());
+                name.getStyleClass().add("diagram-row-name");
+                Label meta = new Label(item.project().name() + "  ·  "
+                        + item.diagram().diagramKind().getLabel() + "  ·  Auteur #"
+                        + item.diagram().authorId() + "  ·  "
+                        + DiagramModels.formatDate(item.diagram().updatedAt()));
+                meta.getStyleClass().add("diagram-row-meta");
+                setText(null);
+                setGraphic(new VBox(2, name, meta));
+            }
+        });
+
+        ButtonType openType = new ButtonType("Examiner", ButtonBar.ButtonData.OK_DONE);
+        Alert dialog = new Alert(Alert.AlertType.NONE, null, openType, ButtonType.CLOSE);
+        dialog.setTitle("Validation des diagrammes");
+        dialog.setHeaderText("Diagrammes en attente dans vos projets administrés");
+        dialog.getDialogPane().setContent(list);
+        prepare(dialog);
+        dialog.getDialogPane().lookupButton(openType).disableProperty().bind(
+                list.getSelectionModel().selectedItemProperty().isNull());
+        list.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && list.getSelectionModel().getSelectedItem() != null) {
+                dialog.setResult(openType);
+                dialog.close();
+            }
+        });
+        Optional<ButtonType> choice = dialog.showAndWait();
+        ReviewItem selected = list.getSelectionModel().getSelectedItem();
+        if (choice.isPresent() && choice.get() == openType && selected != null) {
+            confirmDiscard(() -> load(selected.diagram().id()));
+        }
+    }
+
+    private void approve() {
+        if (details == null || !details.canReview() || dirty || busy) {
+            return;
+        }
+        Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
+                "Approuver « " + details.name() + " » ? Le diagramme deviendra en lecture seule.",
+                ButtonType.OK, ButtonType.CANCEL);
+        confirmation.setHeaderText("Valider le diagramme");
+        prepare(confirmation);
+        if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+        Long id = details.id();
+        Long version = details.version();
+        setBusy(true, "Validation…");
+        FxAsync.run(() -> api.approve(id, version),
+                approved -> {
+                    details = approved;
+                    setBusy(false, "Diagramme approuvé.");
+                    refreshState();
+                },
+                error -> {
+                    setBusy(false, "");
+                    showError(error.getMessage());
+                });
+    }
+
+    private void reject() {
+        if (details == null || !details.canReview() || dirty || busy) {
+            return;
+        }
+        TextArea reason = new TextArea();
+        reason.setPromptText("Explique les corrections attendues à l'auteur");
+        reason.setWrapText(true);
+        reason.setPrefRowCount(4);
+        ButtonType rejectType = new ButtonType("Refuser", ButtonBar.ButtonData.OK_DONE);
+        Alert dialog = new Alert(Alert.AlertType.NONE, null, rejectType, ButtonType.CANCEL);
+        dialog.setTitle("Refuser le diagramme");
+        dialog.setHeaderText("Motif du refus de « " + details.name() + " »");
+        dialog.getDialogPane().setContent(reason);
+        prepare(dialog);
+        dialog.getDialogPane().lookupButton(rejectType).disableProperty().bind(
+                Bindings.createBooleanBinding(() -> reason.getText().isBlank()
+                        || reason.getText().strip().length() > 1000, reason.textProperty()));
+        Platform.runLater(reason::requestFocus);
+        if (dialog.showAndWait().orElse(ButtonType.CANCEL) != rejectType) {
+            return;
+        }
+        Long id = details.id();
+        Long version = details.version();
+        String explanation = reason.getText().strip();
+        setBusy(true, "Envoi du refus…");
+        FxAsync.run(() -> api.reject(id, version, explanation),
+                rejected -> {
+                    details = rejected;
+                    setBusy(false, "Diagramme refusé. Le motif est visible par l'auteur.");
+                    refreshState();
                 },
                 error -> {
                     setBusy(false, "");
@@ -616,5 +800,10 @@ public class DiagramEditorView extends BorderPane {
             alert.initOwner(getScene().getWindow());
             alert.getDialogPane().getStylesheets().addAll(getScene().getStylesheets());
         }
+        alert.getDialogPane().getStylesheets().add(
+                getClass().getResource("/com/team/desktop/diagrameditor/diagram-editor.css").toExternalForm());
+        alert.getDialogPane().getStyleClass().add("diagram-dialog");
+        alert.getDialogPane().setMinWidth(440);
+        alert.setGraphic(null);
     }
 }

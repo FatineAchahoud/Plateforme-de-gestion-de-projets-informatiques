@@ -19,8 +19,8 @@ public record DiagramPermissions(
         boolean author = diagram.getAuthorId().equals(user.userId());
         return new DiagramPermissions(
                 access.currentUserRole(),
-                status.isEditable(),
-                status.isEditable(),
+                author && status.isEditable(),
+                author && status.isEditable(),
                 admin && status == DiagramStatus.PENDING,
                 admin && status == DiagramStatus.APPROVED,
                 admin || (author && status.isEditable()));

@@ -14,6 +14,9 @@ public class DiagramLink {
     private String sourceLabel = "";
     private String targetLabel = "";
     private double y;
+    private LinkRoute route = LinkRoute.STRAIGHT;
+    private Double bendX;
+    private Double bendY;
 
     public DiagramLink() {
     }
@@ -48,6 +51,15 @@ public class DiagramLink {
 
     public double getY() { return y; }
     public void setY(double y) { this.y = y; }
+
+    public LinkRoute getRoute() { return route == null ? LinkRoute.STRAIGHT : route; }
+    public void setRoute(LinkRoute route) { this.route = route == null ? LinkRoute.STRAIGHT : route; }
+
+    public Double getBendX() { return bendX; }
+    public void setBendX(Double bendX) { this.bendX = bendX; }
+
+    public Double getBendY() { return bendY; }
+    public void setBendY(Double bendY) { this.bendY = bendY; }
 
     @JsonIgnore
     public boolean isReflexive() {

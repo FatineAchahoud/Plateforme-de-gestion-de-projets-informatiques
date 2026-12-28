@@ -50,23 +50,26 @@ public class ShapePalette extends ScrollPane {
 
     private static final CornerRadii TILE_RADII = new CornerRadii(TILE_RADIUS);
     private static final Background NORMAL_BACKGROUND =
-            new Background(new BackgroundFill(DiagramStyle.PAPER, TILE_RADII, null));
+            new Background(new BackgroundFill(Color.web("#fffdf9"), TILE_RADII, null));
     private static final Background ACTIVE_BACKGROUND =
             new Background(new BackgroundFill(DiagramStyle.tint(DiagramStyle.GOLD), TILE_RADII, null));
     private static final Border NORMAL_BORDER =
-            new Border(new BorderStroke(DiagramStyle.GROUT, BorderStrokeStyle.SOLID, TILE_RADII, BorderWidths.DEFAULT));
+            new Border(new BorderStroke(Color.web("#e9dfce"), BorderStrokeStyle.SOLID, TILE_RADII, BorderWidths.DEFAULT));
     private static final Border ACTIVE_BORDER =
             new Border(new BorderStroke(DiagramStyle.GOLD, BorderStrokeStyle.SOLID, TILE_RADII, new BorderWidths(1.5)));
 
     private final VBox content = new VBox(10);
     private Consumer<LinkType> onLinkToolChanged = type -> { };
+    private Consumer<ShapeType> onShapeToolChanged = type -> { };
     private VBox activeLinkItem;
+    private VBox activeShapeItem;
+    private ShapeType activeShapeType;
     private LinkType activeLinkType;
 
     public ShapePalette() {
         content.setPadding(new Insets(20, 16, 20, 16));
         content.setAlignment(Pos.TOP_CENTER);
-        content.setBackground(new Background(new BackgroundFill(DiagramStyle.PANEL, null, null)));
+        content.setBackground(new Background(new BackgroundFill(Color.web("#f8f2e7"), null, null)));
 
         setContent(content);
         setFitToWidth(true);
@@ -86,6 +89,8 @@ public class ShapePalette extends ScrollPane {
     public void show(DiagramKind kind) {
         activeLinkItem = null;
         activeLinkType = null;
+        activeShapeItem = null;
+        activeShapeType = null;
         content.getChildren().clear();
 
         Label title = new Label(kind.getLabel());
@@ -102,6 +107,7 @@ public class ShapePalette extends ScrollPane {
             Node icon = createShapeIcon(type);
             VBox item = createItem(icon, type.getLabel());
             makeDraggable(item, icon, type);
+            makeShapeTool(item, type);
             content.getChildren().add(item);
         }
 
@@ -115,6 +121,20 @@ public class ShapePalette extends ScrollPane {
 
     public void setOnLinkToolChanged(Consumer<LinkType> listener) {
         onLinkToolChanged = listener;
+    }
+
+    public void setOnShapeToolChanged(Consumer<ShapeType> listener) {
+        onShapeToolChanged = listener;
+    }
+
+    public void clearShapeTool() {
+        VBox previous = activeShapeItem;
+        activeShapeItem = null;
+        activeShapeType = null;
+        if (previous != null) {
+            applyLook(previous);
+        }
+        onShapeToolChanged.accept(null);
     }
 
     public void clearLinkTool() {
@@ -150,7 +170,7 @@ public class ShapePalette extends ScrollPane {
     }
 
     private void applyLook(VBox item) {
-        boolean active = item == activeLinkItem;
+        boolean active = item == activeLinkItem || item == activeShapeItem;
         boolean hovered = item.isHover();
         item.setBackground(active ? ACTIVE_BACKGROUND : NORMAL_BACKGROUND);
         item.setBorder(active || hovered ? ACTIVE_BORDER : NORMAL_BORDER);
@@ -159,6 +179,7 @@ public class ShapePalette extends ScrollPane {
 
     private void makeLinkTool(VBox item, LinkType type) {
         item.setOnMouseClicked(event -> {
+            clearShapeTool();
             if (activeLinkType == type) {
                 clearLinkTool();
                 return;
@@ -171,6 +192,27 @@ public class ShapePalette extends ScrollPane {
             }
             applyLook(item);
             onLinkToolChanged.accept(type);
+        });
+    }
+
+    private void makeShapeTool(VBox item, ShapeType type) {
+        item.setOnMouseClicked(event -> {
+            if (!event.isStillSincePress()) {
+                return;
+            }
+            clearLinkTool();
+            if (activeShapeType == type) {
+                clearShapeTool();
+                return;
+            }
+            VBox previous = activeShapeItem;
+            activeShapeItem = item;
+            activeShapeType = type;
+            if (previous != null) {
+                applyLook(previous);
+            }
+            applyLook(item);
+            onShapeToolChanged.accept(type);
         });
     }
 

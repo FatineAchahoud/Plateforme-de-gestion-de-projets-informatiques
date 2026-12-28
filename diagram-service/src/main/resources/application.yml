@@ -21,7 +21,7 @@ jwt:
 
 app:
   security:
-    trust-gateway-headers: ${TRUST_GATEWAY_HEADERS:true}
+    trust-gateway-headers: ${TRUST_GATEWAY_HEADERS:false}
 
 project-service:
   url: ${PROJECT_SERVICE_URL:http://localhost:8082}

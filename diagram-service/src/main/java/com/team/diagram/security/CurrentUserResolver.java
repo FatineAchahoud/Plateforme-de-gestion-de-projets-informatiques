@@ -16,7 +16,7 @@ public class CurrentUserResolver {
     private final boolean trustGatewayHeaders;
 
     public CurrentUserResolver(JwtService jwtService,
-                               @Value("${app.security.trust-gateway-headers:true}") boolean trustGatewayHeaders) {
+                               @Value("${app.security.trust-gateway-headers:false}") boolean trustGatewayHeaders) {
         this.jwtService = jwtService;
         this.trustGatewayHeaders = trustGatewayHeaders;
     }

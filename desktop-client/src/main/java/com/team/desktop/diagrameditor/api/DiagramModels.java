@@ -15,7 +15,7 @@ public final class DiagramModels {
     private DiagramModels() {
     }
 
-    public record ProjectPage(List<Project> items) {
+    public record ProjectPage(List<Project> items, boolean hasNext) {
     }
 
     public record Project(Long id, String name, String status, String currentUserRole) {
