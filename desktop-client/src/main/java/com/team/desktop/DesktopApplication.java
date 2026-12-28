@@ -124,7 +124,7 @@ public class DesktopApplication extends Application {
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
                         "emblem-diagrams.png", () -> diagramsView),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
-                        "emblem-collaboration.png", CollaborationPage::new),
+                        "emblem-collaboration.png", () -> new CollaborationPage(session, () -> expireSession(session))),
                 new AppModule("github", "GitHub", "Compte, dépôts, commits et issues",
                         "emblem-github.png", () -> githubView));
 

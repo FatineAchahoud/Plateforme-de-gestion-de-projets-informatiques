@@ -1,6 +1,8 @@
 package com.team.desktop.collaboration;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.team.desktop.auth.AuthApi;
+import com.team.desktop.auth.Session;
 import com.team.desktop.github.ApiException;
 import com.team.desktop.ui.Assets;
 import javafx.application.Platform;
@@ -29,14 +31,22 @@ import static com.team.desktop.collaboration.ChatModels.*;
 class DesktopChatIntegrationTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private final ChatApi api = new ChatApi();
+    private final AuthApi auth = new AuthApi(ChatApi.GATEWAY_URL);
     private final String secret = UUID.randomUUID().toString();
 
     @BeforeAll static void startFx() { Platform.startup(() -> Platform.setImplicitExit(false)); }
     @AfterAll static void stopFx() { Platform.exit(); }
 
+    @Test void gatewayRejectsAnonymousChat() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(ChatApi.GATEWAY_URL + "/api/collaboration/inbox")).build();
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(401, response.statusCode());
+        assertTrue(response.body().contains("Authentication required"));
+    }
+
     @Test void clientUsesRealLoginRolesParticipantsAndCursor() throws Exception {
         Login a = account("admin"), b = account("membre");
-        assertEquals(401, assertThrows(ApiException.class, () -> api.login(a.user().email(), "incorrect")).getStatus());
+        assertEquals(401, assertThrows(ApiException.class, () -> auth.login(a.user().email(), "incorrect")).getStatus());
         var project = project(a, b);
         assertTrue(project.admin());
         var general = api.general(b, project);
@@ -71,8 +81,9 @@ class DesktopChatIntegrationTest {
         assertEquals(30L,api.inbox(a).unreadMessages().get(direct.id()));
     }
 
-    @Test void realFxmlLoginSendAndRender() throws Exception {
-        Login a = account("designer"), b = account("collegue");
+    @Test void sharedSessionSendAndRender() throws Exception {
+        Session session = register("designer");
+        Login a = new Login(session), b = account("collegue");
         var project = project(a, b);
         var room = api.channel(a, project, "conception", "Conception");
         api.general(a, project);
@@ -82,16 +93,16 @@ class DesktopChatIntegrationTest {
         api.send(a, room.id(), "Oui, je vérifie les parcours du tableau de bord.");
         api.send(b, room.id(), "Je mets aussi à jour la liste des écrans pour la soutenance.");
         Scene scene = fx(() -> {
-            var page = new CollaborationPage();
+            var page = new CollaborationPage(session, () -> fail("Session expirée"));
             var root = new StackPane(page);
             root.getStyleClass().add("workspace");
             if (Assets.loadFonts()) root.getStyleClass().add("classic-fonts");
             var view = new Scene(root, 980, 690);
             view.getStylesheets().add(getClass().getResource("/com/team/desktop/tesserae.css").toExternalForm());
             root.applyCss(); root.layout();
-            ((TextField)view.lookup("#email")).setText(a.user().email());
-            ((PasswordField)view.lookup("#password")).setText(secret);
-            ((Button)view.lookup("#loginButton")).fire();
+            assertNull(view.lookup("#loginButton"));
+            assertNull(view.lookup("#password"));
+            assertEquals(session.user().email(), ((Label)view.lookup("#account")).getText());
             return view;
         });
         await(() -> {
@@ -141,6 +152,10 @@ class DesktopChatIntegrationTest {
             ((TextField)scene.lookup("#search")).setText("conc");
             assertEquals(1, ((ListView<?>)scene.lookup("#rooms")).getItems().size());
             ((TextField)scene.lookup("#search")).clear();
+            var page = (CollaborationPage)scene.lookup(".chat-page");
+            page.logout();
+            assertTrue(((ListView<?>)scene.lookup("#rooms")).getItems().isEmpty());
+            assertTrue(((Label)scene.lookup("#account")).getText().isEmpty());
             return null;
         });
     }
@@ -149,7 +164,7 @@ class DesktopChatIntegrationTest {
         private final StringBuilder buffer = new StringBuilder();
         private final WebSocket socket;
         Probe(Login login, UUID id) {
-            var uri = URI.create(System.getenv("COLLABORATION_SERVICE_URL").replaceFirst("^http","ws") + "/ws/collaboration");
+            var uri = URI.create(ChatApi.GATEWAY_URL.replaceFirst("^http", "ws") + "/ws/collaboration");
             socket = HttpClient.newHttpClient().newWebSocketBuilder().header("Authorization","Bearer " + login.token())
                     .buildAsync(uri,this).orTimeout(6,TimeUnit.SECONDS).join();
             socket.sendText(id.toString(),true).join();
@@ -208,7 +223,7 @@ class DesktopChatIntegrationTest {
         var general = api.general(reader,project);
         try (var b = new Probe(reader,general.id())) {
             b.next("subscribed");
-            var request = HttpRequest.newBuilder(URI.create(System.getenv("PROJECT_SERVICE_URL") + "/api/projects/"
+            var request = HttpRequest.newBuilder(URI.create(ChatApi.GATEWAY_URL + "/api/projects/"
                     + project.id() + "/members/" + reader.user().id())).header("Authorization","Bearer " + admin.token()).DELETE().build();
             assertEquals(204,HttpClient.newHttpClient().send(request,HttpResponse.BodyHandlers.discarding()).statusCode());
             api.send(admin,general.id(),"Après retrait du projet");
@@ -248,7 +263,7 @@ class DesktopChatIntegrationTest {
             assertEquals(400,assertThrows(ApiException.class,()->api.markRead(b,room.id(),unrelated.id())).getStatus());
             api.markRead(b,room.id(),m2.id());
             api.markRead(b,room.id(),m1.id());
-            var reconnected=api.login(b.user().email(),secret);
+            var reconnected = new Login(auth.login(b.user().email(), secret));
             assertEquals(0L,api.inbox(reconnected).unreadMessages().getOrDefault(room.id(),0L));
             assertEquals(2,api.inbox(reconnected).unreadNotifications());
             api.readNotice(b,null);
@@ -268,13 +283,14 @@ class DesktopChatIntegrationTest {
     }
 
     private Login account(String prefix) throws Exception {
+        return new Login(register(prefix));
+    }
+    private Session register(String prefix) throws ApiException {
         String email = prefix + "." + UUID.randomUUID().toString().substring(0, 8) + "@example.org";
-        fixture(System.getenv("AUTH_SERVICE_URL") + "/api/auth/register", null,
-                Map.of("email", email, "password", secret, "firstName", prefix, "lastName", "Test"));
-        return api.login(email, secret);
+        return auth.register(prefix, "Test", email, secret);
     }
     private Project project(Login admin, Login member) throws Exception {
-        String url = System.getenv("PROJECT_SERVICE_URL") + "/api/projects";
+        String url = ChatApi.GATEWAY_URL + "/api/projects";
         fixture(url, admin, Map.of("name", "Atelier Tesserae"));
         var project = api.projects(admin).getFirst();
         fixture(url + "/" + project.id() + "/members", admin,

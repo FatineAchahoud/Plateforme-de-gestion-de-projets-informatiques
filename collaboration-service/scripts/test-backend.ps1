@@ -32,7 +32,7 @@ function Start-TestService($name, $database) {
     $deadline = [datetime]::UtcNow.AddSeconds(90)
     while ([datetime]::UtcNow -lt $deadline) {
         if ($child.HasExited) { throw "$name exited before startup. See $stdout" }
-        $match = Select-String -Path $stdout -Pattern 'Tomcat started on port (\d+)' | Select-Object -Last 1
+        $match = Select-String -Path $stdout -Pattern '(?:Tomcat|Netty) started on port (\d+)' | Select-Object -Last 1
         if ($match) { return ('http://127.0.0.1:' + $match.Matches[0].Groups[1].Value) }
         Start-Sleep -Milliseconds 300
     }
@@ -40,7 +40,9 @@ function Start-TestService($name, $database) {
 }
 Push-Location $root
 try {
-    mvn -B -ntp -pl auth-service,project-service,collaboration-service -am package '-DskipTests'
+    $modules = 'auth-service,project-service,collaboration-service'
+    if ($Desktop) { $modules += ',gateway' }
+    mvn -B -ntp -pl $modules -am package '-DskipTests'
     if ($LASTEXITCODE -ne 0) { throw 'Packaging failed' }
     [IO.Directory]::CreateDirectory($runDir) | Out-Null
     $passFile = Join-Path $runDir 'bootstrap-password'
@@ -105,6 +107,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed' }
     if ($Desktop) {
         Set-TestEnv COLLABORATION_SERVICE_URL $env:CHAT_TEST_URL
+        Set-TestEnv COLLABORATION_WS_URL ($env:CHAT_TEST_URL -replace '^http','ws')
+        Set-TestEnv GATEWAY_URL (Start-TestService 'gateway' 'auth_db')
         mvn -B -ntp -f desktop-client/pom.xml verify
         if ($LASTEXITCODE -ne 0) { throw 'Desktop tests failed' }
 

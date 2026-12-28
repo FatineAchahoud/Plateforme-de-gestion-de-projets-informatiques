@@ -2,12 +2,11 @@
 .chat-dialog .label { -fx-text-fill: -t-ink; }
 .chat-dialog .list-view { -fx-background-color: -t-card; }
 .chat-page { -fx-padding: 20 24 16 24; }
-.chat-side, .chat-thread, .chat-login {
+.chat-side, .chat-thread {
     -fx-background-color: -t-card; -fx-background-radius: 12;
     -fx-border-color: -t-grout; -fx-border-radius: 12; -fx-padding: 16;
 }
 .chat-side { -fx-background-color: #f7f0e4; -fx-padding: 14; }
-.chat-login { -fx-padding: 24; }
 .chat-account, .chat-meta { -fx-text-fill: -t-muted; -fx-font-size: 12px; }
 .chat-kicker { -fx-text-fill: -t-terracotta; -fx-font-weight: bold; -fx-font-size: 12px; }
 .chat-notice { -fx-text-fill: #873e23; }
