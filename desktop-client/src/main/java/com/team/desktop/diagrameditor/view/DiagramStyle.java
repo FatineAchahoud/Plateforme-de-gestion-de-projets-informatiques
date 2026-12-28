@@ -35,12 +35,12 @@ public final class DiagramStyle {
 
     public static Color accent(ShapeType type) {
         return switch (type) {
-            case CLASS -> TERRACOTTA;
-            case INTERFACE -> AEGEAN;
-            case ABSTRACT_CLASS -> OLIVE;
-            case ENUMERATION -> OCHRE;
-            case PACKAGE -> GOLD;
-            case NOTE -> OCHRE;
+            case CLASS, ACTION, LIFELINE -> TERRACOTTA;
+            case INTERFACE, USE_CASE, ACTIVATION -> AEGEAN;
+            case ABSTRACT_CLASS, SWIMLANE, ACTOR, ACTOR_LIFELINE -> OLIVE;
+            case ENUMERATION, NOTE, DECISION -> OCHRE;
+            case PACKAGE, SYSTEM_BOUNDARY, FRAGMENT -> GOLD;
+            case INITIAL_NODE, FINAL_NODE, FORK -> INK;
         };
     }
 

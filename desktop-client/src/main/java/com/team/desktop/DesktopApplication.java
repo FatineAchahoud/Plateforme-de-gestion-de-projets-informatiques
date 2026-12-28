@@ -10,15 +10,21 @@ import com.team.desktop.github.GithubPage;
 import com.team.desktop.github.IntegrationApi;
 import com.team.desktop.ui.Assets;
 import com.team.desktop.ui.TesseraTransition;
-import com.team.desktop.diagrameditor.DiagramEditorView;
+import com.team.desktop.diagrameditor.DiagramsPage;
+import com.team.desktop.diagrameditor.api.DiagramApi;
 
 import javafx.animation.FadeTransition;
 import javafx.application.Application;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.image.Image;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -26,7 +32,10 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.StageStyle;
 import javafx.util.Duration;
 
 public class DesktopApplication extends Application {
@@ -35,6 +44,11 @@ public class DesktopApplication extends Application {
     private final Map<String, Button> navButtons = new LinkedHashMap<>();
     private final Map<String, Node> views = new HashMap<>();
     private List<AppModule> modules;
+    private final StackPane shellLayer = new StackPane();
+    private final BorderPane shell = new BorderPane();
+    private final Region sidebarEdge = new Region();
+    private VBox sidebar;
+    private boolean sidebarAutoHide;
 
     @Override
     public void start(Stage stage) {
@@ -48,6 +62,8 @@ public class DesktopApplication extends Application {
         IntegrationApi dashboardApi = new IntegrationApi("http://localhost:8084", session, "dashboard-service (port 8084)");
         IntegrationApi issueApi = new IntegrationApi("http://localhost:8085", session, "issue-service (port 8085)");
         DashboardPage dashboardView = new DashboardPage(projectApi, dashboardApi, issueApi);
+        IntegrationApi diagramServiceApi = new IntegrationApi("http://localhost:8086", session, "diagram-service (port 8086)");
+        DiagramsPage diagramsView = new DiagramsPage(new DiagramApi(projectApi, diagramServiceApi));
 
         /* Les modules de l'application : chaque membre remplace null par son écran quand sa partie est prête */
         modules = List.of(
@@ -58,22 +74,26 @@ public class DesktopApplication extends Application {
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",
                         "emblem-tasks.png", null),
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
-                        "emblem-diagrams.png", DiagramEditorView::new),
+                        "emblem-diagrams.png", () -> diagramsView),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
                         "emblem-collaboration.png", null),
                 new AppModule("github", "GitHub", "Compte, dépôts, commits et issues",
                         "emblem-github.png", () -> githubView));
 
         BorderPane workspace = new BorderPane(content);
-        workspace.setTop(buildTopBar(session, githubView));
+        workspace.setTop(buildTopBar(session, githubView, stage));
         workspace.getStyleClass().add("workspace");
 
-        BorderPane shell = new BorderPane(workspace);
-        shell.setLeft(buildSidebar());
+        sidebar = buildSidebar();
+        sidebar.setMaxWidth(Region.USE_PREF_SIZE);
+        shell.setCenter(workspace);
+        shell.setLeft(sidebar);
+        prepareSidebarAutoHide();
+        shellLayer.getChildren().setAll(shell);
 
         /* L'écran d'ouverture est posé PAR-DESSUS l'application, qui se prépare en dessous */
         SplashView splash = new SplashView();
-        StackPane root = new StackPane(shell, splash);
+        StackPane root = new StackPane(shellLayer, splash);
         if (classicFonts) {
             root.getStyleClass().add("classic-fonts");
         }
@@ -86,9 +106,15 @@ public class DesktopApplication extends Application {
             stage.getIcons().add(icon);
         }
         stage.setTitle("Tesserae");
+        stage.initStyle(StageStyle.UNDECORATED);
         stage.setMinWidth(1000);
         stage.setMinHeight(660);
         stage.setScene(scene);
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        stage.setX(screen.getMinX());
+        stage.setY(screen.getMinY());
+        stage.setWidth(screen.getWidth());
+        stage.setHeight(screen.getHeight());
         stage.show();
 
         showView("home");
@@ -135,7 +161,7 @@ public class DesktopApplication extends Application {
     }
 
     /* TEMPORAIRE : en attendant l'écran de login, on choisit l'utilisateur à la main */
-    private HBox buildTopBar(Session session, GithubPage githubView) {
+    private HBox buildTopBar(Session session, GithubPage githubView, Stage stage) {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
@@ -152,9 +178,64 @@ public class DesktopApplication extends Application {
             githubView.refresh();
         });
 
-        HBox bar = new HBox(10, spacer, hint, userField, applyButton);
+        Button minimizeButton = new Button("—");
+        minimizeButton.getStyleClass().add("secondary");
+        minimizeButton.setTooltip(new Tooltip("Réduire"));
+        minimizeButton.setFocusTraversable(false);
+        minimizeButton.setOnAction(event -> stage.setIconified(true));
+
+        Button closeButton = new Button("✕");
+        closeButton.getStyleClass().add("danger");
+        closeButton.setTooltip(new Tooltip("Fermer Tesserae"));
+        closeButton.setFocusTraversable(false);
+        closeButton.setOnAction(event -> stage.close());
+
+        HBox windowButtons = new HBox(6, minimizeButton, closeButton);
+        windowButtons.setAlignment(Pos.CENTER_RIGHT);
+        HBox.setMargin(windowButtons, new Insets(0, 0, 0, 14));
+
+        HBox bar = new HBox(10, spacer, hint, userField, applyButton, windowButtons);
         bar.getStyleClass().add("topbar");
         return bar;
+    }
+
+    private void prepareSidebarAutoHide() {
+        sidebarEdge.setPrefWidth(8);
+        sidebarEdge.setMaxWidth(8);
+        sidebarEdge.setMaxHeight(Double.MAX_VALUE);
+        sidebarEdge.setStyle("-fx-background-color: transparent;");
+        sidebarEdge.setPickOnBounds(true);
+        StackPane.setAlignment(sidebarEdge, Pos.CENTER_LEFT);
+        sidebarEdge.setOnMouseEntered(event -> {
+            if (sidebarAutoHide) {
+                sidebar.setVisible(true);
+                sidebar.toFront();
+            }
+        });
+        sidebar.setOnMouseExited(event -> {
+            if (sidebarAutoHide) {
+                sidebar.setVisible(false);
+            }
+        });
+    }
+
+    private void setSidebarAutoHide(boolean autoHide) {
+        if (autoHide == sidebarAutoHide) {
+            return;
+        }
+        sidebarAutoHide = autoHide;
+        if (autoHide) {
+            shell.setLeft(null);
+            sidebar.setVisible(false);
+            sidebar.setEffect(new DropShadow(24, Color.rgb(36, 29, 22, 0.30)));
+            StackPane.setAlignment(sidebar, Pos.TOP_LEFT);
+            shellLayer.getChildren().addAll(sidebarEdge, sidebar);
+        } else {
+            shellLayer.getChildren().removeAll(sidebarEdge, sidebar);
+            sidebar.setEffect(null);
+            sidebar.setVisible(true);
+            shell.setLeft(sidebar);
+        }
     }
 
     /* Change de page avec un fondu court ; l'accueil rejoue la pose de ses tuiles */
@@ -186,6 +267,7 @@ public class DesktopApplication extends Application {
         content.getChildren().setAll(view);
         navButtons.values().forEach(button -> button.getStyleClass().remove("active"));
         navButtons.get(id).getStyleClass().add("active");
+        setSidebarAutoHide("diagrams".equals(id));
         return view;
     }
 }
