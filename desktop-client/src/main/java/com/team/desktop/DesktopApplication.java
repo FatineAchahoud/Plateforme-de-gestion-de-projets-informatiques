@@ -20,7 +20,6 @@ import com.team.desktop.ui.Assets;
 import com.team.desktop.ui.TesseraTransition;
 import com.team.desktop.diagrameditor.DiagramsPage;
 import com.team.desktop.diagrameditor.api.DiagramApi;
-import com.team.desktop.task.TasksPage;
 
 import javafx.animation.FadeTransition;
 import javafx.animation.KeyFrame;
@@ -114,7 +113,6 @@ public class DesktopApplication extends Application {
         DashboardPage dashboardView = new DashboardPage(api, api, api);
         ProjectsPage projectsView = new ProjectsPage(api, api);
         DiagramsPage diagramsView = new DiagramsPage(new DiagramApi(api, api));
-        TasksPage tasksView = new TasksPage(api, session.user().id());
 
         modules = List.of(
                 new AppModule("dashboard", "Tableau de bord", "Statistiques, progression et problèmes",
@@ -122,7 +120,7 @@ public class DesktopApplication extends Application {
                 new AppModule("projects", "Projets", "Créer, organiser et suivre les projets",
                         "emblem-projects.png", () -> projectsView),
                 new AppModule("tasks", "Tâches", "Le travail de chaque projet, pièce par pièce",
-                        "emblem-tasks.png", () -> tasksView),
+                        "emblem-tasks.png", null),
                 new AppModule("diagrams", "Diagrammes", "Concevoir l'architecture visuellement",
                         "emblem-diagrams.png", () -> diagramsView),
                 new AppModule("collaboration", "Collaboration", "Échanger avec l'équipe",
