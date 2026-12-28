@@ -1,5 +1,38 @@
 # Plateforme-de-gestion-de-projets-informatiques
 
+## Démarrer PostgreSQL avec Docker
+
+Le projet utilise une base PostgreSQL par microservice. Le fichier `docker-compose.yml`
+crée automatiquement les bases `auth_db`, `project_db`, `task_db`, `dashboard_db`,
+`issue_db`, `diagram_db`, `collaboration_db` et `integration_db`.
+
+```cmd
+copy .env.example .env
+docker compose up -d postgres
+```
+
+Vérifier que PostgreSQL est prêt :
+
+```cmd
+docker compose ps
+docker compose logs -f postgres
+```
+
+Pour arrêter le conteneur sans supprimer les données :
+
+```cmd
+docker compose down
+```
+
+Pour supprimer également les données PostgreSQL :
+
+```cmd
+docker compose down -v
+```
+
+Les services lancés directement avec Maven utilisent `localhost:5432` et les
+variables `DB_USER`, `DB_USERNAME`, `DB_PASSWORD` et `JWT_SECRET` du fichier `.env`.
+
 ## 1. Présentation du projet
 
 Plateforme collaborative de gestion de projets informatiques : équipes, tâches, communication, tableaux de bord, diagrammes techniques et intégration GitHub.
