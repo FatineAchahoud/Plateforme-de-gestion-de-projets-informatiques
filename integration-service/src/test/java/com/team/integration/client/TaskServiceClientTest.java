@@ -26,11 +26,13 @@ class TaskServiceClientTest {
     void start() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         server.createContext("/api/tasks/", exchange -> {
-            boolean known = exchange.getRequestURI().getPath().endsWith("/12");
+            String path = exchange.getRequestURI().getPath();
+            boolean known = path.endsWith("/12");
+            int status = known ? 200 : path.endsWith("/13") ? 403 : path.endsWith("/14") ? 500 : 404;
             byte[] body = (known ? "{\"id\":12,\"title\":\"Login\",\"status\":\"TO_DO\",\"projectId\":2}" : "{}")
                     .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().set("Content-Type", "application/json");
-            exchange.sendResponseHeaders(known ? 200 : 404, body.length);
+            exchange.sendResponseHeaders(status, body.length);
             exchange.getResponseBody().write(body);
             exchange.close();
         });
@@ -57,8 +59,17 @@ class TaskServiceClientTest {
     }
 
     @Test
-    void acceptsTheTaskWhileTaskServiceIsNotRunning() {
+    void refusesATaskTheUserMayNotSee() {
+        assertThatThrownBy(() -> client.requireTaskInProject(user, 2L, 13L))
+                .isInstanceOf(IntegrationException.class).hasMessageContaining("pas accès");
+    }
+
+    @Test
+    void refusesWhenTaskServiceFailsOrIsNotRunning() {
+        assertThatThrownBy(() -> client.requireTaskInProject(user, 2L, 14L))
+                .isInstanceOf(IntegrationException.class).hasMessageContaining("task-service");
         server.stop(0);
-        assertThatCode(() -> client.requireTaskInProject(user, 2L, 99L)).doesNotThrowAnyException();
+        assertThatThrownBy(() -> client.requireTaskInProject(user, 2L, 12L))
+                .isInstanceOf(IntegrationException.class).hasMessageContaining("task-service");
     }
 }

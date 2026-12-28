@@ -22,12 +22,12 @@ final class ClientSupport {
         return RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
     }
 
-    /* On appelle les autres services AU NOM de l'utilisateur : son JWT, ou son X-User-Id */
+    /* On appelle les autres services AU NOM de l'utilisateur : son JWT s'il en a un, et toujours X-User-Id
+       (task-service ne lit que cet en-tête) */
     static void identify(HttpHeaders headers, CurrentUser user) {
         if (user.authorization() != null) {
             headers.set(HttpHeaders.AUTHORIZATION, user.authorization());
-        } else {
-            headers.set("X-User-Id", String.valueOf(user.userId()));
         }
+        headers.set("X-User-Id", String.valueOf(user.userId()));
     }
 }

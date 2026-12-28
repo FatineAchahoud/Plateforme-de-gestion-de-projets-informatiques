@@ -164,3 +164,7 @@
 .profile-error {
     -fx-text-fill: #962d1d;
 }
+
+.profile-content .frieze {
+    -fx-background-insets: 0;
+}

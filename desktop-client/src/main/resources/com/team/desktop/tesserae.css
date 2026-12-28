@@ -195,6 +195,11 @@
     -fx-background-color: linear-gradient(to right, -t-terracotta 0%, -t-gold 22%, rgba(201, 161, 74, 0.0) 75%);
 }
 
+/* Collaboration : pas de marges négatives sur cette page, le filet part du bord du texte */
+.chat-page .frieze {
+    -fx-background-insets: 0;
+}
+
 /* ---------- Cartes ---------- */
 .card {
     -fx-background-color: -t-card;
