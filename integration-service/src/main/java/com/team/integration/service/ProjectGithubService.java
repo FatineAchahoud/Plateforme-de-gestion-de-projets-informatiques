@@ -97,15 +97,20 @@ public class ProjectGithubService {
                 .toList();
     }
 
-    /* Crée une issue dans le dépôt lié (réservé aux membres du projet) */
+    /* Crée une issue dans le dépôt lié, avec le jeton du membre : elle porte SON nom sur GitHub */
     public IssueResponse createIssue(CurrentUser user, Long projectId, CreateIssueRequest request) {
         if (request == null || request.title() == null || request.title().isBlank()) {
             throw new IntegrationException(HttpStatus.BAD_REQUEST, "Le titre de l'issue est obligatoire");
         }
-        RepoContext ctx = open(user, projectId);
-        GithubIssue created = githubApiClient.createIssue(
-                ctx.token(), ctx.owner(), ctx.repo(), request.title().trim(), request.body());
-        return toIssueResponse(created);
+        RepoContext ctx = openAsMember(user, projectId);
+        try {
+            return toIssueResponse(githubApiClient.createIssue(
+                    ctx.token(), ctx.owner(), ctx.repo(), request.title().trim(), request.body()));
+        } catch (HttpClientErrorException.NotFound | HttpClientErrorException.Forbidden e) {
+            /* GitHub répond 404 quand le compte ne voit pas le dépôt */
+            throw new IntegrationException(HttpStatus.FORBIDDEN, "Ton compte GitHub ne peut pas créer d'issue dans "
+                    + ctx.owner() + "/" + ctx.repo() + " : demande l'accès à ce dépôt");
+        }
     }
 
     /* Ce dont chaque appel a besoin : un jeton valable + le propriétaire et le nom du dépôt */
@@ -115,7 +120,22 @@ public class ProjectGithubService {
     private RepoContext open(CurrentUser user, Long projectId) {
         projectAccessService.requireMember(user, projectId);              /* 1. membre du projet ? */
         RepositoryLink link = repositoryLinkService.findLink(projectId);  /* 2. un dépôt est lié ? */
-        String token = githubAuthService.getValidAccessToken(link.getLinkedByUserId()); /* 3. jeton de celui qui a lié */
+        return context(link, githubAuthService.getValidAccessToken(link.getLinkedByUserId())); /* 3. jeton de celui qui a lié */
+    }
+
+    /* Comme open, mais avec le jeton de l'utilisateur lui-même : pour écrire sur GitHub en son nom */
+    private RepoContext openAsMember(CurrentUser user, Long projectId) {
+        projectAccessService.requireMember(user, projectId);
+        RepositoryLink link = repositoryLinkService.findLink(projectId);
+        try {
+            return context(link, githubAuthService.getValidAccessToken(user.userId()));
+        } catch (IntegrationException e) {   /* pas de compte GitHub, ou connexion expirée */
+            throw new IntegrationException(HttpStatus.FORBIDDEN,
+                    "Connecte ton compte GitHub sur cette page : l'issue sera créée à ton nom");
+        }
+    }
+
+    private RepoContext context(RepositoryLink link, String token) {
         String[] parts = link.getFullName().split("/", 2);               /* "aliiiimc/study" -> aliiiimc + study */
         return new RepoContext(token, parts[0], parts[1]);
     }
