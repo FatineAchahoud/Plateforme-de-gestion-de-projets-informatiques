@@ -25,21 +25,93 @@
     -fx-background-color: transparent;
 }
 
-/* ---------- Table des problèmes ---------- */
+/* Pas de cadre bleu autour de l'onglet choisi : le trait terracotta suffit */
+.dashboard-tabs:focused > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+/* ---------- Table des problèmes : une plaque de pierre, des joints fins ---------- */
 .issue-table {
     -fx-background-color: -t-card;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
     -fx-border-color: -t-grout;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-border-radius: 8;
+    -fx-padding: 1;
 }
 .issue-table .column-header-background {
-    -fx-background-color: rgba(192, 138, 46, 0.12);
+    -fx-background-color: #eadcc2;
+    -fx-background-radius: 7 7 0 0;
+    -fx-border-color: transparent transparent -t-terracotta transparent;
+    -fx-border-width: 0 0 2 0;
 }
-.issue-table .table-row-cell:selected {
+.issue-table .column-header,
+.issue-table .filler {
+    -fx-background-color: transparent;
+    -fx-size: 38;
+    -fx-border-color: transparent;
+}
+.issue-table .column-header {
+    -fx-border-color: transparent rgba(91, 79, 66, 0.18) transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+.issue-table .column-header .label {
+    -fx-font-family: "Georgia";
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -t-ink;
+    -fx-alignment: center-left;
+    -fx-padding: 0 8 0 10;
+}
+.issue-table .column-header .arrow {
+    -fx-background-color: -t-terracotta;
+}
+.issue-table .table-row-cell {
+    -fx-background-color: transparent;
+    -fx-cell-size: 36;
+    -fx-border-color: transparent transparent rgba(216, 202, 179, 0.65) transparent;
+}
+.issue-table .table-row-cell:odd {
+    -fx-background-color: rgba(239, 230, 214, 0.38);
+}
+.issue-table .table-row-cell:filled:hover {
+    -fx-background-color: rgba(192, 138, 46, 0.13);
+}
+.issue-table .table-row-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.issue-table .table-cell {
+    -fx-alignment: center-left;
+    -fx-padding: 0 8 0 10;
+    -fx-border-color: transparent;
+    -fx-text-fill: -t-ink;
+}
+.issue-table .table-row-cell:filled:selected {
     -fx-background-color: rgba(169, 83, 47, 0.18);
 }
 .issue-table .table-row-cell:selected .text {
     -fx-fill: -t-ink;
+}
+.issue-table .placeholder .label {
+    -fx-text-fill: -t-muted;
+    -fx-font-style: italic;
+}
+
+/* L'historique d'un problème, dans la même matière */
+.issue-detail .list-view {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: -t-grout;
+    -fx-border-radius: 6;
+    -fx-padding: 2;
+}
+.issue-detail .list-view .list-cell {
+    -fx-background-color: transparent;
+    -fx-text-fill: -t-ink;
+}
+.issue-detail .list-view .list-cell:filled:odd {
+    -fx-background-color: rgba(239, 230, 214, 0.45);
 }
 
 /* ---------- Pastilles de statut et de priorité ---------- */
@@ -52,25 +124,41 @@
 .badge.issue-priority-HIGH      { -fx-background-color: #f6ead2; -fx-text-fill: #8a5d14; }
 .badge.issue-priority-CRITICAL  { -fx-background-color: #f3d9cf; -fx-text-fill: #93321f; }
 
-/* ---------- Statistiques : cartes de chiffres ---------- */
+/* ---------- Statistiques : des plaques avec un filet doré et une tessère de couleur ---------- */
 .stat-card {
+    -t-piece: #a3917a;
     -fx-background-color: -t-card;
-    -fx-background-radius: 12;
-    -fx-border-color: -t-grout;
-    -fx-border-radius: 12;
-    -fx-border-width: 1 1 1 5;
-    -fx-padding: 14 18 14 16;
+    -fx-background-radius: 8;
+    -fx-border-color: -t-grout, rgba(201, 161, 74, 0.38);
+    -fx-border-insets: 0, 5;
+    -fx-border-radius: 8, 4;
+    -fx-border-width: 1, 1;
+    -fx-padding: 13 11 14 13;
     -fx-min-width: 150;
-    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.08), 12, 0, 0, 3);
+    -fx-pref-width: 150;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.10), 14, 0, 0, 4);
 }
-.stat-card.stat-done     { -fx-border-color: -t-grout -t-grout -t-grout -t-olive; }
-.stat-card.stat-progress { -fx-border-color: -t-grout -t-grout -t-grout -t-ochre; }
-.stat-card.stat-late     { -fx-border-color: -t-grout -t-grout -t-grout #93321f; }
-.stat-card.stat-issues   { -fx-border-color: -t-grout -t-grout -t-grout -t-aegean; }
+.stat-card.stat-done     { -t-piece: -t-olive; }
+.stat-card.stat-progress { -t-piece: -t-ochre; }
+.stat-card.stat-late     { -t-piece: #93321f; }
+.stat-card.stat-issues   { -t-piece: -t-aegean; }
 .stat-value {
     -fx-font-family: "Georgia";
-    -fx-font-size: 30px;
+    -fx-font-size: 32px;
     -fx-text-fill: -t-ink;
+}
+.classic-fonts .stat-value,
+.classic-fonts .progress-value,
+.classic-fonts .chart-title,
+.classic-fonts .issue-table .column-header .label {
+    -fx-font-family: "Cinzel";
+}
+.stat-tessera {
+    -fx-min-width: 13; -fx-pref-width: 13; -fx-max-width: 13;
+    -fx-min-height: 13; -fx-pref-height: 13; -fx-max-height: 13;
+    -fx-background-color: derive(-t-piece, -22%), -t-piece;
+    -fx-background-insets: 0, 0 1.5 1.5 0;
+    -fx-background-radius: 3;
 }
 .stat-label {
     -fx-font-size: 13px;
@@ -103,29 +191,98 @@
 /* ---------- Graphiques ---------- */
 .chart-card {
     -fx-background-color: -t-card;
-    -fx-background-radius: 12;
-    -fx-border-color: -t-grout;
-    -fx-border-radius: 12;
-    -fx-padding: 14;
+    -fx-background-radius: 8;
+    -fx-border-color: -t-grout, rgba(201, 161, 74, 0.38);
+    -fx-border-insets: 0, 5;
+    -fx-border-radius: 8, 4;
+    -fx-border-width: 1, 1;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(36, 29, 22, 0.10), 14, 0, 0, 4);
 }
 .chart-title {
     -fx-font-family: "Georgia";
     -fx-font-size: 17px;
     -fx-text-fill: -t-ink;
 }
-.chart-plot-background {
+.chart-card .chart-plot-background {
     -fx-background-color: transparent;
 }
-/* Couleurs des séries, dans la palette Tesserae */
-.default-color0.chart-bar, .default-color0.chart-pie { -fx-bar-fill: -t-olive;      -fx-pie-color: -t-olive; }
-.default-color1.chart-bar, .default-color1.chart-pie { -fx-bar-fill: -t-ochre;      -fx-pie-color: -t-ochre; }
-.default-color2.chart-bar, .default-color2.chart-pie { -fx-bar-fill: -t-aegean;     -fx-pie-color: -t-aegean; }
-.default-color3.chart-bar, .default-color3.chart-pie { -fx-bar-fill: -t-terracotta; -fx-pie-color: -t-terracotta; }
-.default-color4.chart-pie { -fx-pie-color: #8c7b66; }
-.default-color0.chart-legend-item-symbol { -fx-background-color: -t-olive; }
-.default-color1.chart-legend-item-symbol { -fx-background-color: -t-ochre; }
-.default-color2.chart-legend-item-symbol { -fx-background-color: -t-aegean; }
-.default-color3.chart-legend-item-symbol { -fx-background-color: -t-terracotta; }
+.chart-card .chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+.chart-card .chart-horizontal-grid-lines {
+    -fx-stroke: -t-grout;
+    -fx-stroke-dash-array: 3 5;
+}
+.chart-card .axis {
+    -fx-tick-label-fill: -t-muted;
+    -fx-tick-label-font-size: 12px;
+    -fx-border-color: transparent;
+}
+.chart-card .axis:bottom {
+    -fx-border-color: -t-muted transparent transparent transparent;
+}
+.chart-card .axis-tick-mark {
+    -fx-stroke: transparent;
+}
+.chart-card .axis-label {
+    -fx-text-fill: -t-muted;
+}
+/* Des aplats, séparés par un joint clair comme dans une mosaïque */
+.chart-card .chart-pie {
+    -fx-background-color: -fx-pie-color;
+    -fx-background-insets: 0;
+    -fx-border-color: #fffaf1;
+    -fx-border-width: 4;
+}
+.chart-card .one-piece .chart-pie {
+    -fx-border-color: transparent;
+}
+.chart-card .chart-pie-label {
+    -fx-fill: -t-ink;
+    -fx-font-size: 13px;
+}
+.chart-card .chart-pie-label-line {
+    -fx-stroke: -t-gold;
+    -fx-fill: transparent;
+}
+.chart-card .chart-bar {
+    -fx-background-color: -fx-bar-fill;
+    -fx-background-insets: 0 0 2 0;
+    -fx-background-radius: 3;
+}
+.chart-card .chart-legend {
+    -fx-background-color: transparent;
+    -fx-padding: 6 0 0 0;
+}
+.chart-card .chart-legend-item {
+    -fx-text-fill: -t-muted;
+}
+.chart-card .chart-legend-item-symbol {
+    -fx-background-radius: 3;
+    -fx-background-insets: 0;
+    -fx-padding: 6;
+}
+/* Séries, dans l'ordre : terminées, en cours, non commencées */
+.chart-card .default-color0.chart-bar { -fx-bar-fill: -t-olive; }
+.chart-card .default-color1.chart-bar { -fx-bar-fill: -t-ochre; }
+.chart-card .default-color2.chart-bar { -fx-bar-fill: #bba98d; }
+.chart-card .default-color0.chart-legend-item-symbol { -fx-background-color: -t-olive; }
+.chart-card .default-color1.chart-legend-item-symbol { -fx-background-color: -t-ochre; }
+.chart-card .default-color2.chart-legend-item-symbol { -fx-background-color: #bba98d; }
+/* Une couleur par sens, la même que sur les cartes : olive = terminé, ocre = en cours */
+.chart-card .chart-pie             { -fx-pie-color: #8c7b66; }
+.chart-card .chart-pie.piece-TO_DO,
+.chart-card .chart-pie.piece-PLANNING    { -fx-pie-color: #bba98d; }
+.chart-card .chart-pie.piece-IN_PROGRESS { -fx-pie-color: -t-ochre; }
+.chart-card .chart-pie.piece-IN_REVIEW   { -fx-pie-color: -t-aegean; }
+.chart-card .chart-pie.piece-ON_HOLD     { -fx-pie-color: -t-terracotta; }
+.chart-card .chart-pie.piece-DONE,
+.chart-card .chart-pie.piece-COMPLETED   { -fx-pie-color: -t-olive; }
+.chart-card .chart-bar.piece-LOW      { -fx-bar-fill: #bba98d; }
+.chart-card .chart-bar.piece-MEDIUM   { -fx-bar-fill: -t-aegean; }
+.chart-card .chart-bar.piece-HIGH     { -fx-bar-fill: -t-ochre; }
+.chart-card .chart-bar.piece-CRITICAL { -fx-bar-fill: #93321f; }
 
 /* ---------- Messages d'état ---------- */
 .notice {

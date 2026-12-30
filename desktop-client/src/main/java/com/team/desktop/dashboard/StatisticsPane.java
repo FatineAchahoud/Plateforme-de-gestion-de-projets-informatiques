@@ -29,6 +29,7 @@ import javafx.scene.control.ProgressIndicator;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -72,6 +73,7 @@ public class StatisticsPane extends VBox {
     private final Label statusLabel = new Label();
     private final VBox notices = new VBox(4);
     private final VBox results = new VBox(20);
+    private int loadRequest;   /* numéro du dernier chargement : les réponses plus anciennes sont ignorées */
 
     public StatisticsPane(IntegrationApi dashboardApi) {
         this.dashboardApi = dashboardApi;
@@ -124,6 +126,7 @@ public class StatisticsPane extends VBox {
     }
 
     public void showProjectsError(ApiException error) {
+        loadRequest++;
         viewBox.getItems().setAll(GLOBAL);
         results.getChildren().clear();
         notices.getChildren().clear();
@@ -137,6 +140,7 @@ public class StatisticsPane extends VBox {
         if (selection == null) {
             return;
         }
+        int request = ++loadRequest;
         results.getChildren().clear();
         notices.getChildren().clear();
         show(demoBadge, false);
@@ -147,12 +151,12 @@ public class StatisticsPane extends VBox {
             show(roleBadge, false);
             FxAsync.run(() -> dashboardApi.get("/api/dashboard/overview", Overview.class),
                     overview -> {
-                        if (viewBox.getValue() == selection) {
+                        if (request == loadRequest) {
                             showOverview(overview);
                         }
                     },
                     error -> {
-                        if (viewBox.getValue() == selection) {
+                        if (request == loadRequest) {
                             showLoadError(error);
                         }
                     });
@@ -163,12 +167,12 @@ public class StatisticsPane extends VBox {
             show(roleBadge, true);
             FxAsync.run(() -> dashboardApi.get("/api/dashboard/projects/" + selection.id(), ProjectDashboard.class),
                     dashboard -> {
-                        if (viewBox.getValue() == selection) {
+                        if (request == loadRequest) {
                             showProject(dashboard);
                         }
                     },
                     error -> {
-                        if (viewBox.getValue() == selection) {
+                        if (request == loadRequest) {
                             showLoadError(error);
                         }
                     });
@@ -220,7 +224,7 @@ public class StatisticsPane extends VBox {
         if (taskData && tasks.total() > 0) {
             charts.getChildren().add(tasksByStatusChart(tasks));
         }
-        if (data.tasksPerMember() != null && taskData && !data.tasksPerMember().isEmpty()) {
+        if (data.tasksPerMember() != null && taskData && tasks.total() > 0 && !data.tasksPerMember().isEmpty()) {
             charts.getChildren().add(memberChart("Tâches par membre", data.tasksPerMember()));
         }
         if (data.issuesAvailable() && data.totalIssues() > 0) {
@@ -279,7 +283,7 @@ public class StatisticsPane extends VBox {
             charts.getChildren().add(tasksByStatusChart(tasks));
             charts.getChildren().add(projectProgressChart(data.projects()));
         }
-        if (taskData && data.memberActivity() != null && !data.memberActivity().isEmpty()) {
+        if (taskData && tasks.total() > 0 && data.memberActivity() != null && !data.memberActivity().isEmpty()) {
             charts.getChildren().add(memberChart("Activité des membres (projets où tu es admin)", data.memberActivity()));
         }
         charts.getChildren().add(projectStatusChart(data.projectsByStatus()));
@@ -321,7 +325,14 @@ public class StatisticsPane extends VBox {
         number.getStyleClass().add("stat-value");
         Label caption = new Label(label);
         caption.getStyleClass().add("stat-label");
-        VBox card = new VBox(2, number, caption);
+        Region tessera = new Region();   /* la petite pièce de couleur */
+        tessera.getStyleClass().add("stat-tessera");
+        tessera.setRotate(-6);
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox line = new HBox(number, spacer, tessera);
+        line.setAlignment(Pos.CENTER_LEFT);
+        VBox card = new VBox(4, line, caption);
         card.getStyleClass().add("stat-card");
         if (accentClass != null) {
             card.getStyleClass().add(accentClass);
@@ -349,23 +360,16 @@ public class StatisticsPane extends VBox {
     }
 
     private static Node tasksByStatusChart(TaskCounts tasks) {
-        PieChart chart = new PieChart();
-        tasks.byStatus().forEach((status, count) -> {
-            if (count != null && count > 0) {
-                chart.getData().add(new PieChart.Data(
-                        TASK_STATUS_LABELS.getOrDefault(status, status + " (inconnu)") + " (" + count + ")", count));
-            }
-        });
-        return chartCard("Tâches par statut", chart);
+        return chartCard("Tâches par statut", statusPie(tasks.byStatus(), TASK_STATUS_LABELS));
     }
 
     /* Barres empilées : terminées / en cours / non commencées, pour chaque membre */
     private static Node memberChart(String title, List<MemberTaskStats> members) {
         CategoryAxis xAxis = new CategoryAxis();
-        NumberAxis yAxis = new NumberAxis();
-        yAxis.setLabel("Tâches");
-        yAxis.setMinorTickVisible(false);
+        NumberAxis yAxis = countAxis("Tâches", members.stream()
+                .mapToLong(member -> member.done() + member.inProgress() + member.notStarted()).max().orElse(0));
         StackedBarChart<String, Number> chart = new StackedBarChart<>(xAxis, yAxis);
+        chart.setCategoryGap(categoryGap(members.size()));
         XYChart.Series<String, Number> done = new XYChart.Series<>();
         done.setName("Terminées");
         XYChart.Series<String, Number> progress = new XYChart.Series<>();
@@ -386,15 +390,19 @@ public class StatisticsPane extends VBox {
 
     private static Node issuesByPriorityChart(Map<String, Long> byPriority) {
         CategoryAxis xAxis = new CategoryAxis();
-        NumberAxis yAxis = new NumberAxis();
-        yAxis.setLabel("Problèmes");
-        yAxis.setMinorTickVisible(false);
+        NumberAxis yAxis = countAxis("Problèmes", byPriority.values().stream()
+                .mapToLong(count -> count == null ? 0 : count).max().orElse(0));
         BarChart<String, Number> chart = new BarChart<>(xAxis, yAxis);
+        chart.setCategoryGap(categoryGap(PRIORITY_LABELS.size()));
         chart.setLegendVisible(false);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         PRIORITY_LABELS.forEach((priority, label) ->
                 series.getData().add(new XYChart.Data<>(label, byPriority.getOrDefault(priority, 0L))));
         chart.getData().add(series);
+        int index = 0;
+        for (String priority : PRIORITY_LABELS.keySet()) {
+            series.getData().get(index++).getNode().getStyleClass().add("piece-" + priority);
+        }
         return chartCard("Problèmes par priorité", chart);
     }
 
@@ -402,7 +410,9 @@ public class StatisticsPane extends VBox {
         CategoryAxis xAxis = new CategoryAxis();
         NumberAxis yAxis = new NumberAxis(0, 100, 20);
         yAxis.setLabel("%");
+        yAxis.setMinorTickVisible(false);
         BarChart<String, Number> chart = new BarChart<>(xAxis, yAxis);
+        chart.setCategoryGap(categoryGap(projects.size()));
         chart.setLegendVisible(false);
         XYChart.Series<String, Number> series = new XYChart.Series<>();
         for (ProjectProgress project : projects) {
@@ -413,14 +423,43 @@ public class StatisticsPane extends VBox {
     }
 
     private static Node projectStatusChart(Map<String, Long> byStatus) {
+        return chartCard("Projets par statut", statusPie(byStatus, PROJECT_STATUS_LABELS));
+    }
+
+    /* Un camembert où chaque part a la couleur de son statut (dashboard.css : .piece-DONE, .piece-IN_PROGRESS...) */
+    private static PieChart statusPie(Map<String, Long> byStatus, Map<String, String> labels) {
         PieChart chart = new PieChart();
+        chart.setLegendVisible(false);   /* chaque part porte déjà son nom */
+        List<String> statuses = new ArrayList<>();
         byStatus.forEach((status, count) -> {
             if (count != null && count > 0) {
+                statuses.add(status);
                 chart.getData().add(new PieChart.Data(
-                        PROJECT_STATUS_LABELS.getOrDefault(status, status) + " (" + count + ")", count));
+                        labels.getOrDefault(status, status + " (inconnu)") + " (" + count + ")", count));
             }
         });
-        return chartCard("Projets par statut", chart);
+        /* À la fin seulement : à chaque ajout, JavaFX remet à zéro les classes de style des parts */
+        for (int i = 0; i < statuses.size(); i++) {
+            chart.getData().get(i).getNode().getStyleClass().add("piece-" + statuses.get(i));
+        }
+        if (statuses.size() == 1) {
+            chart.getStyleClass().add("one-piece");   /* pas de joint quand il n'y a qu'une pièce */
+        }
+        return chart;
+    }
+
+    /* Un axe qui compte des choses entières : jamais 0,5 tâche */
+    private static NumberAxis countAxis(String label, long max) {
+        long step = Math.max(1, (max + 4) / 5);
+        NumberAxis axis = new NumberAxis(0, step * Math.max(1, (max + step - 1) / step), step);
+        axis.setLabel(label);
+        axis.setMinorTickVisible(false);
+        return axis;
+    }
+
+    /* Garde des barres fines, même quand il n'y en a qu'une ou deux */
+    private static double categoryGap(int bars) {
+        return Math.max(12, 330.0 / Math.max(1, bars) - 54);
     }
 
     private static Node chartCard(String title, javafx.scene.chart.Chart chart) {
