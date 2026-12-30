@@ -120,7 +120,13 @@ public class ProjectGithubService {
     private RepoContext open(CurrentUser user, Long projectId) {
         projectAccessService.requireMember(user, projectId);              /* 1. membre du projet ? */
         RepositoryLink link = repositoryLinkService.findLink(projectId);  /* 2. un dépôt est lié ? */
-        return context(link, githubAuthService.getValidAccessToken(link.getLinkedByUserId())); /* 3. jeton de celui qui a lié */
+        Long linkedBy = link.getLinkedByUserId();
+        if (!linkedBy.equals(user.userId()) && !projectAccessService.isMember(projectId, linkedBy)) {
+            /* 3. celui qui a lié a quitté le projet : on ne se sert plus de son jeton */
+            throw new IntegrationException(HttpStatus.FORBIDDEN, "La personne qui a lié ce dépôt n'est plus membre "
+                    + "du projet : un administrateur doit le délier, puis le lier avec son compte");
+        }
+        return context(link, githubAuthService.getValidAccessToken(linkedBy));   /* 4. jeton de celui qui a lié */
     }
 
     /* Comme open, mais avec le jeton de l'utilisateur lui-même : pour écrire sur GitHub en son nom */

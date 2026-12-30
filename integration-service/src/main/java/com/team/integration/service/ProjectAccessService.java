@@ -22,6 +22,11 @@ public class ProjectAccessService {
         projectServiceClient.getProject(user, projectId);
     }
 
+    /* Quelqu'un d'autre que l'utilisateur courant est-il (encore) membre du projet ? */
+    public boolean isMember(Long projectId, Long userId) {
+        return projectServiceClient.isMember(projectId, userId);
+    }
+
     /* Administrateur du projet */
     public void requireAdmin(CurrentUser user, Long projectId) {
         ProjectAccessResponse project = projectServiceClient.getProject(user, projectId);

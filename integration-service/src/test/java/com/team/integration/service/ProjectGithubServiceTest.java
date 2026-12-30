@@ -63,13 +63,15 @@ class ProjectGithubServiceTest {
     private final GithubApiClient memberApi = mock(GithubApiClient.class);
     private final CurrentUser member = new CurrentUser(5L, null);
 
+    private final ProjectAccessService access = mock(ProjectAccessService.class);
+
     private ProjectGithubService serviceLinkedByAdmin() {
         RepositoryLinkService links = mock(RepositoryLinkService.class);
         RepositoryLink link = new RepositoryLink();
         link.setFullName("aliiiimc/study");
         link.setLinkedByUserId(1L);
         when(links.findLink(2L)).thenReturn(link);
-        return new ProjectGithubService(mock(ProjectAccessService.class), links, memberAuth, memberApi);
+        return new ProjectGithubService(access, links, memberAuth, memberApi);
     }
 
     @Test
@@ -106,6 +108,27 @@ class ProjectGithubServiceTest {
                 .isInstanceOf(IntegrationException.class)
                 .hasMessageContaining("aliiiimc/study")
                 .extracting("status").isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void repositoryIsReadWithTheTokenOfTheAdminWhileStillAMember() {
+        when(access.isMember(2L, 1L)).thenReturn(true);
+        when(memberAuth.getValidAccessToken(1L)).thenReturn("jeton-admin");
+        when(memberApi.listBranches("jeton-admin", "aliiiimc", "study")).thenReturn(List.of());
+
+        assertThat(serviceLinkedByAdmin().listBranches(member, 2L)).isEmpty();
+        verify(memberApi).listBranches("jeton-admin", "aliiiimc", "study");
+    }
+
+    @Test
+    void tokenOfAnAdminWhoLeftTheProjectIsNoLongerUsed() {
+        when(access.isMember(2L, 1L)).thenReturn(false);
+
+        assertThatThrownBy(() -> serviceLinkedByAdmin().listBranches(member, 2L))
+                .isInstanceOf(IntegrationException.class)
+                .hasMessageContaining("n'est plus membre")
+                .extracting("status").isEqualTo(HttpStatus.FORBIDDEN);
+        verify(memberAuth, never()).getValidAccessToken(any());
     }
 
     private GithubCommit commit(String sha, String message) {

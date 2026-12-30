@@ -7,7 +7,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 
+import com.team.integration.dto.MemberAccessResponse;
 import com.team.integration.dto.ProjectAccessResponse;
 import com.team.integration.exception.IntegrationException;
 import com.team.integration.security.CurrentUser;
@@ -19,6 +21,21 @@ public class ProjectServiceClient {
 
     public ProjectServiceClient(@Value("${project-service.url}") String baseUrl) {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+    }
+
+    /* Cette personne est-elle membre du projet ? Route interne, réservée aux services (la gateway la bloque) */
+    public boolean isMember(Long projectId, Long userId) {
+        MemberAccessResponse access;
+        try {
+            access = restClient.get()
+                    .uri("/api/internal/projects/{projectId}/members/{userId}/access", projectId, userId)
+                    .retrieve()
+                    .body(MemberAccessResponse.class);
+        } catch (RestClientException e) {   /* sans réponse sûre, on refuse */
+            throw new IntegrationException(HttpStatus.BAD_GATEWAY,
+                    "project-service ne répond pas correctement : impossible de vérifier les membres du projet");
+        }
+        return access != null && access.member();
     }
 
     /* Demande le projet à project-service en se présentant comme l'utilisateur courant */
