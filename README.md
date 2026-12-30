@@ -6,6 +6,12 @@
 https://github.com/user-attachments/assets/fcb45918-47b1-4dad-9d90-ad06a100419a
 
 
+## Pourquoi « Tesserae » ?
+
+En latin, une *tessera* est la petite pièce de pierre ou de verre qui compose une mosaïque ; *tesserae* est son pluriel. Seule, une pièce ne montre pas grand-chose. Assemblées, elles forment une image.
+
+Un projet se construit de la même façon : chaque tâche accomplie est une **tessère**, et le projet terminé est la **mosaïque**. Le travail de chacun a sa place et reste visible dans l'ensemble, d'où le slogan : **chaque pièce compte**.
+
 ## Démarrer Tesserae
 
 Il y a deux façons de faire. **Choisissez-en une seule :**
@@ -88,7 +94,7 @@ $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create
 | Hafsa Yassiri | Tableaux de bord et problèmes |
 | Khaoula Laanait | Communication |
 | Fatine Achahoud | Diagrammes |
-| Mohamed Ali Fikry | Intégration GitHub et identité visuelle |
+| Mohamed Ali Fikry | Intégration GitHub, identité visuelle et interface JavaFX commune |
 
 ## 1. Présentation du projet
 
@@ -201,6 +207,24 @@ L'application est organisée autour de plusieurs microservices, chacun responsab
 - Importation et exportation des données.
 
 **Technologies :** Java, Spring Boot, GitHub REST API, PostgreSQL.
+
+### 2.8. Identité visuelle et interface JavaFX (Ali)
+
+Cette partie n'est pas un microservice : elle concerne l'application de bureau, commune à tous les modules.
+
+**Responsabilités :**
+
+- Création de l'identité de Tesserae : nom, slogan, icône et univers de la mosaïque.
+
+- Thème commun de l'application : couleurs, polices, textures et emblèmes des modules.
+
+- Écran d'ouverture, page d'accueil « L'atelier » et transitions animées.
+
+- Écrans de l'intégration GitHub.
+
+- Vidéo de présentation.
+
+**Technologies :** Java, JavaFX, CSS JavaFX.
 
 ## 3. Technologies utilisées
 
