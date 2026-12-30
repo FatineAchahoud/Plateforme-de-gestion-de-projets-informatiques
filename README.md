@@ -1,4 +1,10 @@
-# Plateforme-de-gestion-de-projets-informatiques
+# Tesserae : Plateforme-de-gestion-de-projets-informatiques
+
+**Tesserae en 60 secondes : chaque pièce compte.**
+
+
+https://github.com/user-attachments/assets/fcb45918-47b1-4dad-9d90-ad06a100419a
+
 
 ## Démarrer le projet avec Docker
 
