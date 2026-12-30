@@ -6,23 +6,59 @@
 https://github.com/user-attachments/assets/fcb45918-47b1-4dad-9d90-ad06a100419a
 
 
-## Démarrer le projet avec Docker
+## Démarrer Tesserae
 
-Pour essayer Tesserae sur Windows, téléchargez `Tesserae-Setup.exe` et le ZIP des sources depuis la [release v1.0.0](https://github.com/FatineAchahoud/Plateforme-de-gestion-de-projets-informatiques/releases/tag/v1.0.0). Après avoir extrait le ZIP, suivez le guide [DOCKER.md](DOCKER.md) pour préparer le fichier `.env` et démarrer le backend avec `docker compose up -d --build`. Une fois les services démarrés, installez et ouvrez Tesserae, puis créez un compte pour tester l’application. Java est déjà inclus dans l’installateur.
+Il y a deux façons de faire. **Choisissez-en une seule :**
 
-Une seule commande lance PostgreSQL et les 9 services. Les bases sont créées automatiquement au premier démarrage.
+| | Pour qui ? | À installer avant |
+| --- | --- | --- |
+| [**Choix 1 : avec le `.exe`**](#choix-1--avec-le-exe) | Essayer l'application sur Windows | Docker Desktop |
+| [**Choix 2 : avec le code source**](#choix-2--avec-le-code-source) | Lire ou modifier le code | Docker Desktop, Git, JDK 21, Maven |
 
-Guide pas à pas pour l'équipe (en anglais) : [DOCKER.md](DOCKER.md).
+Dans les deux cas, [Docker Desktop](https://www.docker.com/products/docker-desktop/) est obligatoire : il fait tourner la base de données et les 9 services. Les commandes sont à lancer dans PowerShell.
 
-1. Ouvrir Docker Desktop.
-2. Copier `.env.example` en `.env`, à la racine, et remplir les valeurs. Le `.env` ne doit jamais être envoyé sur Git.
-3. Arrêter les services lancés dans l'IDE (mêmes ports), puis :
+### Choix 1 : avec le `.exe`
 
-```cmd
+1. Depuis la [release v1.0.0](https://github.com/Tesserae-Hub/Tesserae/releases/tag/v1.0.0), télécharger `Tesserae-Setup.exe` et le ZIP « Source code », puis extraire le ZIP. Il sert seulement à démarrer les services.
+2. Ouvrir PowerShell dans le dossier extrait et créer le fichier `.env` avec la commande de l'option A du guide [DOCKER.md](DOCKER.md).
+3. Ouvrir Docker Desktop, puis démarrer les services (quelques minutes la première fois) :
+
+```powershell
 docker compose up -d --build
 ```
 
-4. Attendre environ 30 secondes, puis lancer l'application JavaFX avec `Launcher` (module `desktop-client`).
+4. Attendre environ 30 secondes, puis installer Tesserae avec `Tesserae-Setup.exe` et l'ouvrir. Java est déjà inclus.
+5. Créer un compte dans l'application.
+
+### Choix 2 : avec le code source
+
+À installer en plus de Docker Desktop : [Git](https://git-scm.com/downloads), un [JDK 21](https://adoptium.net/temurin/releases/?version=21) et [Maven](https://maven.apache.org/download.cgi).
+
+1. Récupérer le projet :
+
+```powershell
+git clone https://github.com/Tesserae-Hub/Tesserae.git
+cd Tesserae
+```
+
+2. Créer le fichier `.env` à la racine avec la commande de l'option A du guide [DOCKER.md](DOCKER.md).
+3. Ouvrir Docker Desktop, puis démarrer les services (quelques minutes la première fois) :
+
+```powershell
+docker compose up -d --build
+```
+
+4. Attendre environ 30 secondes, puis lancer l'application, ou lancer la classe `Launcher` du module `desktop-client` depuis un IDE :
+
+```powershell
+mvn -f desktop-client/pom.xml javafx:run
+```
+
+5. Créer un compte dans l'application.
+
+## Aide-mémoire Docker
+
+Le fichier `.env` ne doit jamais être envoyé sur Git. Avant de démarrer Docker, arrêter les services lancés dans l'IDE, car ils utilisent les mêmes ports. Guide pas à pas pour l'équipe (en anglais) : [DOCKER.md](DOCKER.md).
 
 Commandes utiles :
 
@@ -41,6 +77,18 @@ Pour générer `JWT_SECRET` et `TOKEN_ENCRYPTION_KEY` (une valeur différente po
 ```powershell
 $b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
 ```
+
+## Équipe
+
+| Membre | Partie réalisée |
+| --- | --- |
+| Abdelali Ikharrazen | Authentification, sécurité et API Gateway |
+| Rabie Lamjid | Projets et équipes |
+| Nada Flilis | Tâches et tableau Kanban |
+| Hafsa Yassiri | Tableaux de bord et problèmes |
+| Khaoula Laanait | Communication |
+| Fatine Achahoud | Diagrammes |
+| Mohamed Ali Fikry | Intégration GitHub et identité visuelle |
 
 ## 1. Présentation du projet
 
