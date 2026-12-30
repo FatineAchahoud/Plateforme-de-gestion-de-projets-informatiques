@@ -8,6 +8,8 @@ https://github.com/user-attachments/assets/fcb45918-47b1-4dad-9d90-ad06a100419a
 
 ## Démarrer le projet avec Docker
 
+Pour essayer Tesserae sur Windows, téléchargez `Tesserae-Setup.exe` et le ZIP des sources depuis la [release v1.0.0](https://github.com/FatineAchahoud/Plateforme-de-gestion-de-projets-informatiques/releases/tag/v1.0.0). Après avoir extrait le ZIP, suivez le guide [DOCKER.md](DOCKER.md) pour préparer le fichier `.env` et démarrer le backend avec `docker compose up -d --build`. Une fois les services démarrés, installez et ouvrez Tesserae, puis créez un compte pour tester l’application. Java est déjà inclus dans l’installateur.
+
 Une seule commande lance PostgreSQL et les 9 services. Les bases sont créées automatiquement au premier démarrage.
 
 Guide pas à pas pour l'équipe (en anglais) : [DOCKER.md](DOCKER.md).
